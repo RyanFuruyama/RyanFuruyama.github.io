@@ -489,7 +489,8 @@ main:not([data-view='home']) { touch-action: pan-y pinch-zoom; }
 
 @media (max-width: 800px), (pointer: coarse) {
   .bottom-nav, .nav-backdrop { bottom: env(safe-area-inset-bottom, 0px); }
-  .nav-backdrop { opacity: .85; }
+  .nav-backdrop { opacity: 1; mix-blend-mode: normal; }
+  :root[data-theme='dark'] .nav-backdrop { mix-blend-mode: normal; }
 }
 
 @media (max-width: 800px), (pointer: coarse) {
