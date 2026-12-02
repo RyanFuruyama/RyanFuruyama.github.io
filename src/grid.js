@@ -580,6 +580,14 @@ function alignIdentity() {
     line.style.transform = `translateY(${target - baseline}px)`;
     previousBaseline = target;
   }
+  if (mobileLayout && document.querySelector('main').dataset.view === 'home') {
+    // Keep the text block equally separated from the controls on either side.
+    const textTop = identity.querySelector('h3').getBoundingClientRect().top;
+    const toggleBottom = mobileHeader.getBoundingClientRect().bottom ||
+      (parseFloat(getComputedStyle(mobileHeader).paddingTop) || 0) + 44;
+    const currentTop = parseFloat(identity.style.getPropertyValue('--grid-top'));
+    identity.style.setProperty('--grid-top', `${currentTop + toggleBottom + 24 - textTop}px`);
+  }
   const nameBounds = identity.querySelector('h3').getBoundingClientRect();
   document.documentElement.style.setProperty('--project-back-top',
     `${nameBounds.top + scrollOffset + nameBounds.height / 2 - 22}px`);
