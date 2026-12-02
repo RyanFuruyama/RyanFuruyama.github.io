@@ -1,4 +1,4 @@
-import { typographyStorageKey as key, typographyDefaults as defaults, typographyMetrics as metrics, normalizeTypography, readTypography, exportTypography } from './typography-settings.js?v=1';
+import { typographyStorageKey as key, typographyDefaults as defaults, typographyMetrics as metrics, normalizeTypography, readTypography, exportTypography } from './typography-settings.js?v=2';
 const systemDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
 const fresh = () => normalizeTypography(null, { dark: systemDark() });
 let state;

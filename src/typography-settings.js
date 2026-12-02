@@ -7,8 +7,8 @@ export const typographyFonts = Object.freeze({
   serif: 'Georgia, serif',
 });
 export const typographyDefaults = Object.freeze({
-  h1: { font: 'display', size: 48, line: 1.15, tracking: -.03, weight: 400, spacing: 24 },
-  h2: { font: 'mono', size: 32, line: 1.3, tracking: -.025, weight: 400, spacing: 24 },
+  h1: { font: 'display', size: 80, line: 1.15, tracking: -.035, weight: 400, spacing: 24 },
+  h2: { font: 'mono', size: 32, line: 1.3, tracking: -.015, weight: 400, spacing: 24 },
   h3: { font: 'mono', size: 24, line: 1.4, tracking: -.02, weight: 400, spacing: 20 },
   h4: { font: 'mono', size: 18, line: 1.45, tracking: 0, weight: 400, spacing: 16 },
   'body-large': { font: 'mono', size: 20, line: 1.6, tracking: 0, weight: 300, spacing: 24 },

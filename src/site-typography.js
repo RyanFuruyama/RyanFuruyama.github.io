@@ -1,6 +1,6 @@
 // Shared with the typography playground through same-origin local storage.
-// These are browser-local design settings, not a published site-wide preset.
-import { typographyStorageKey as key, normalizeTypography, typeDeclarations } from './typography-settings.js?v=1';
+// Published defaults apply to every visitor; local settings preview editor changes.
+import { typographyStorageKey as key, normalizeTypography, typeDeclarations } from './typography-settings.js?v=2';
 const targets = {
   h1: 'h1',
   h2: 'h2, .project-title',
@@ -15,7 +15,6 @@ const sheet = document.createElement('style'); sheet.id = 'site-typography'; doc
 function update() {
   let saved;
   try { saved = JSON.parse(localStorage.getItem(key)); } catch { saved = null; }
-  if (!saved?.styles || typeof saved.styles !== 'object') { sheet.textContent = ''; document.dispatchEvent(new Event('portfolio-typography-change')); return; }
   saved = normalizeTypography(saved);
   let css = '';
   // More specific mappings follow broad semantic defaults, so caption and
