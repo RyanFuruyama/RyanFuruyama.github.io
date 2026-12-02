@@ -6,7 +6,7 @@ let sharing = false;
 const shareButton = document.createElement('button');
 shareButton.type = 'button';
 shareButton.className = download.className;
-shareButton.textContent = 'share résumé';
+shareButton.textContent = 'get résumé';
 shareButton.hidden = true;
 download.after(shareButton);
 
