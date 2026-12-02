@@ -126,7 +126,7 @@ function syncMobileHeader() {
 function positionMobileControls() {
   if (!nativeScroll.matches || view !== 'home') return;
   const bottom = identityCopy.querySelector('p').getBoundingClientRect().bottom;
-  extraControls.style.top = `${Math.max(mobileHeader.getBoundingClientRect().bottom, bottom + 24)}px`;
+  extraControls.style.top = `${Math.max(mobileHeader.getBoundingClientRect().bottom, bottom + 16)}px`;
 }
 const scheduleMobileControls = scheduleFrame(positionMobileControls);
 window.addEventListener('resize', scheduleMobileControls);

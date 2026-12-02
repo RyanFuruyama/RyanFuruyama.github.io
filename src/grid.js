@@ -586,7 +586,7 @@ function alignIdentity() {
     const toggleBottom = mobileHeader.getBoundingClientRect().bottom ||
       (parseFloat(getComputedStyle(mobileHeader).paddingTop) || 0) + 44;
     const currentTop = parseFloat(identity.style.getPropertyValue('--grid-top'));
-    identity.style.setProperty('--grid-top', `${currentTop + toggleBottom + 24 - textTop}px`);
+    identity.style.setProperty('--grid-top', `${currentTop + toggleBottom + 16 - textTop}px`);
   }
   const nameBounds = identity.querySelector('h3').getBoundingClientRect();
   document.documentElement.style.setProperty('--project-back-top',
