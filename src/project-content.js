@@ -724,7 +724,7 @@ export const caseStudies = {
       },
       {
         "type": "paragraph",
-        "text": "Astra play was a learning synth built for newer music makers. I translated a dense, expert oriented sound design system into an instrument built around simple shapes, visual feedback, and learning through play."
+        "text": "Astra Play was a learning synth built for newer music makers. I translated a dense, expert oriented sound design system into an instrument built around simple shapes, visual feedback, and learning through play."
       },
       {
         "type": "paragraph",
@@ -740,15 +740,11 @@ export const caseStudies = {
       },
       {
         "type": "paragraph",
-        "text": "New musicians typically don’t have good “gear” yet, like drum machines and great synths, so they are less likely to have a good foundation to lay in loops. Splice planned to address this opportunity by adding essential instruments to the primary Splice subscription, and offering great sounds for that gear in the marketplace. We launched Skills, a music production education platform, around the same time."
+        "text": "New musicians typically don’t have good “gear” yet, like drum machines and great synths, so they are less likely to have a good foundation to lay in loops. Hard to get great value out of your new loops subscription when that’s your situation. Splice planned to address this opportunity by adding essential instruments to the primary Splice subscription, and offering additional sounds for that gear in the marketplace. Around the same time we launched Skills, a music production education platform."
       },
       {
         "type": "paragraph",
-        "text": "The dream was to one day integrate all of our services, so learning, making music, and purchasing Splice content could be presented as one synergistic, sticky membership experience."
-      },
-      {
-        "type": "paragraph",
-        "text": "My task with Astra Play was to take tech from a finished software synth Splice has purchased, and design a product suited to new music makers and Splice"
+        "text": "The dream was to one day integrate all of our services, so learning, making music, and purchasing Splice content could be presented as one synergistic, sticky membership experience. The MVP: give you things that sound good, and teach you how to use them."
       },
       {
         "type": "heading",
@@ -794,11 +790,11 @@ export const caseStudies = {
       },
       {
         "type": "paragraph",
-        "text": "I organized the instrument around a few essential ideas: how the volume changes over time, the character of the sound source, and filtering. Large, distinct controls made these relationships visible. A dot-grid visualizer added feedback while playing and shaping sounds, and a dedicated information area could explain parameters as people explored."
+        "text": "I organized the instrument around a few essential ideas: how volume changes over time, setting and modulating the character of the source sound, and filtering. Large, distinct controls made these relationships visible. A dot-grid visualizer added feedback while playing and shaping sounds, and a dedicated information area could explain parameters as people explored."
       },
       {
         "type": "paragraph",
-        "text": "The instrument was designed to be preset-driven. Splice sound designers would work in a more complex interface to create the source sounds, effects, and modulations. Musicians would get access to that expertise through a much simpler set of controls."
+        "text": "The instrument was designed to be preset-driven. Splice sound designers would work in a more complex interface to create the source sounds, effects, and modulations. Musicians would then manipulate that work with much simpler, summed controls."
       },
       {
         "type": "paragraph",
@@ -818,7 +814,7 @@ export const caseStudies = {
             "width": 1400
           }
         ],
-        "caption": "an early Astra Play prototype showing the animated controls",
+        "caption": "an early Play prototype showing the animated controls. I wanted it to feel like a magical business card with shifting ink",
         "alt": "Astra Play prototype demonstrating animated envelope, sound-source, and filter controls",
         "background": null,
         "video": "/public/work/case-studies/astra-play-animations-1600.mp4",
@@ -826,15 +822,15 @@ export const caseStudies = {
       },
       {
         "type": "heading",
-        "text": "making sound visible"
+        "text": "visualizing sound"
       },
       {
         "type": "paragraph",
-        "text": "Each sound source needed a visual identity that could communicate its behavior as parameters changed. The challenge was to make those identities useful together: two sources could overlap in the same space, so a shape that looked good on its own also had to remain readable in combination."
+        "text": "I explored analog subtractive, grain, sample, FM, and wavetable sources. For analog sounds, changing the number of sides and the smoothness of corners could move the shape from a circle to a square or a many-sided form. FM used pointed shapes that could shift between tight spikes and broader, smoother points. Both shape changes corresponded to the relative harshness and smoothness of the sound source."
       },
       {
         "type": "paragraph",
-        "text": "I explored analog subtractive, grain, sample, FM, and wavetable sources. For analog sounds, changing the number of sides and the smoothness of corners could move the shape from a circle to a square or a many-sided form. FM used pointed shapes that could shift between tight spikes and broader, smoother points."
+        "text": "I represented the grain engine with raindrops that changed orientation, direction, and density to match the core parameters, and for the wave table synth, a style of synthesis that morphs one wave form to another, I designed a basic representation of the core concept that morphed animated from one shape to another."
       },
       {
         "type": "image",
@@ -915,10 +911,6 @@ export const caseStudies = {
         "background": "#202320"
       },
       {
-        "type": "heading",
-        "text": "the final design"
-      },
-      {
         "type": "image",
         "width": 3642,
         "height": 1454,
@@ -936,20 +928,43 @@ export const caseStudies = {
             "width": 1800
           }
         ],
-        "caption": "the final Astra Play design, before the engineering-constrained revision",
         "alt": "Final Astra Play interface with envelope controls, layered sound-source graphics, a central dot-grid visualizer, and effects"
       },
       {
         "type": "heading",
-        "text": "adapting to engineering constraints"
+        "text": "the final design"
       },
       {
         "type": "paragraph",
-        "text": "The first design required changes to how macro effects were mapped. When that became a barrier, I developed a second approach that kept the existing engine and effect behavior, simplified the primary interface, and put more emphasis on presets and the marketplace."
+        "text": "The final Astra Play design, before the engineering-constrained revision. The first set of parameters allow classic volume presets with fine tuning to the onset of a sound and the tail. It was my belief, and still is, that the first thing someone new to synths should explore is programmed volume modulation. For the uninitiated, it’s always a surprise just how much this influences the vibe of the finished sound, and is a joy to explore."
       },
       {
         "type": "paragraph",
-        "text": "Apart from adding the visualizer, this version avoided changes to the underlying synth functionality. It was a way to preserve the intent of the redesign while reducing what engineering would need to build."
+        "text": "Next is the large dot matrix visualizer driven by EQ and waveforms, a piece of the synth that provides live feedback as a user plays the instrument and adjusts the controls. Under this we have simpler circles for the designed macros, single controls tied to many parameters, set up by the sound designers who made the preset. This simple, compact UI element shrinks or expands on a click and drag."
+      },
+      {
+        "type": "paragraph",
+        "text": "The next two cards have to do with the tonality/character of the sound. They offer minimalist controls for each synth engine, and an edit state which flips the card and allows the users to change the underlying engines and modes selected by the preset designer."
+      },
+      {
+        "type": "paragraph",
+        "text": "Under these I set aside a large area for hover text tooltips, so novice users can get explanations and education as they interact with the interface. Lastly, on the far right edge, I placed simple on / off switches for some of the more complex pieces of the underlying preset design."
+      },
+      {
+        "type": "heading",
+        "text": "adapting to constraints"
+      },
+      {
+        "type": "paragraph",
+        "text": "The original Play design was built on an agreement that we would add additional summing capabilities to the underlying sound design interface controls, so I could present single sliders which in truth were connected to many. Plans changed, the release was moved up, and adding anything new to the sound engine became unfeasible."
+      },
+      {
+        "type": "paragraph",
+        "text": "So I developed a second approach that kept the existing engine and effect behavior, simplified the primary interface, and put more emphasis on presets and the marketplace."
+      },
+      {
+        "type": "paragraph",
+        "text": "Apart from adding the visualizer we had already begun developing, this version avoided changes to the underlying synth functionality. I focused solely on presenting a less intimidating interface that invited newer music makers to explore."
       },
       {
         "type": "image",
@@ -971,15 +986,15 @@ export const caseStudies = {
       },
       {
         "type": "heading",
-        "text": "what happened"
+        "text": "life finds a way"
       },
       {
         "type": "paragraph",
-        "text": "Astra Play’s redesigned interface was not released. Priorities changed, and Splice shipped the more complex sound-design interface instead. The screens here show my unreleased work, including the second design developed around those technical constraints."
+        "text": "Astra Play was never released. Priorities changed, and Splice shipped the more complex sound-design interface to the market instead."
       },
       {
         "type": "paragraph",
-        "text": "The project brought together two ideas I kept returning to at Splice: reducing the complexity of powerful creative tools, and connecting discovery with making music. It also included the preset-preview and download experience for the cloud marketplace, Splice Connect."
+        "text": "The project brought together two ideas I kept returning to at Splice: reducing the complexity of powerful creative tools, and connecting discovery with making music. Later we used the pieces of what we’d built for Play to build Splice Connect, a direct-to-plugin shopping experience for our preset marketplace, and Vessel, a sample based instrument with much the same ethos as Play."
       }
     ]
   }

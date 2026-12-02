@@ -6,7 +6,7 @@ import { createBitCard } from './bit-card.js?v=29';
 import { scheduleFrame } from './schedule.js?v=1';
 import { createHairTracker } from './hairtracker.js?v=6';
 import { workAssets } from './work-assets.js?v=25';
-import { caseStudies } from './project-content.js?v=10';
+import { caseStudies } from './project-content.js?v=16';
 
 const projects = [
   { id: 'supio', title: 'coming soon: Supio', image: 'supio', video: 'supio-prototype', width: 3218, height: 1914, fit: 'contain', background: '#fff', alt: 'Supio legal workspace with an AI chat and case navigation' },
@@ -441,6 +441,8 @@ function setView(next, animate = true) {
 function snapshotPage() {
   if (reduced.matches) return null;
   const copy = stage.cloneNode(false);
+  // Mobile snapshots leave the live stage's padding rule when they become fixed.
+  if (nativeScroll.matches) copy.style.paddingTop = getComputedStyle(stage).paddingTop;
   for (const child of stage.children) {
     if (!child.hidden) copy.append(child.cloneNode(true));
   }
@@ -465,74 +467,14 @@ function exitPage(copy, direction = -1, duration = 800) {
     .catch(() => {}).finally(() => copy.remove());
 }
 
-function minimizeGrid(copy) {
-  if (!copy) return Promise.resolve();
-  const elements = copy.querySelectorAll('.work-card, .section-label, .work-assets-grid');
-  return Promise.all(Array.from(elements, (element) => element.animate([
-    { transform: 'scale(1)', opacity: 1 },
-    { transform: 'scale(.7)', opacity: 0 },
-  ], { duration: 440, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).finished.catch(() => {})))
-    .finally(() => copy.remove());
-}
-
-function fadeSnapshot(copy) {
-  if (!copy) return Promise.resolve();
-  return copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).finished
-    .catch(() => {}).finally(() => copy.remove());
-}
-
-function morph(from, to, source, destination, duration = 720) {
-  if (reduced.matches || !from.width || !from.height || !to.width || !to.height) return Promise.resolve();
-  // A live game is a canvas, not a photograph. Reveal it directly instead of
-  // hiding it behind an empty image-morph layer during the project transition.
-  if (source.querySelector('.metaball-painting') || destination.querySelector('.metaball-painting')) {
-    return destination.animate([{ opacity: 0 }, { opacity: 1 }],
-      { duration: 350, easing: 'ease-out' }).finished.catch(() => {});
-  }
-  const clone = document.createElement('div');
-  clone.className = 'morph-box';
-  clone.setAttribute('aria-hidden', 'true');
-  // Each image carries its own backdrop through the crossfade. Keeping it on
-  // the outer layer leaves the hero's black fill behind a transparent card.
-  clone.style.background = 'transparent';
-  const fromRadius = getComputedStyle(source.querySelector('.work-surface') || source).borderRadius;
-  const toRadius = getComputedStyle(destination.querySelector('.work-surface') || destination).borderRadius;
-  const sourceImage = source.querySelector('img, video');
-  const destinationImage = destination.querySelector('img, video');
-  if (sourceImage) {
-    const image = freezeMedia(sourceImage);
-    image.style.background = sourceImage.dataset.background || 'transparent';
-    clone.append(image);
-    if (destinationImage?.dataset.asset && destinationImage.dataset.asset !== sourceImage.dataset.asset) {
-      const targetImage = freezeMedia(destinationImage);
-      targetImage.style.background = destinationImage.dataset.background || 'transparent';
-      Object.assign(image.style, { position: 'absolute', inset: '0' });
-      Object.assign(targetImage.style, { position: 'absolute', inset: '0' });
-      clone.append(targetImage);
-      const blend = { duration: duration * 460 / 720, delay: duration * 80 / 720, easing: 'ease-in-out', fill: 'both' };
-      image.animate([{ opacity: 1 }, { opacity: 0 }], blend);
-      targetImage.animate([{ opacity: 0 }, { opacity: 1 }], blend);
-    }
-  }
-  // Fix the layer's geometry once. Only its compositor transform changes
-  // during the migration, so the mosaic cannot be laid out on every frame.
-  Object.assign(clone.style, { left: `${to.left}px`, top: `${to.top}px`,
-    width: `${to.width}px`, height: `${to.height}px`, transformOrigin: '0 0',
-    willChange: 'transform', borderRadius: toRadius });
-  const start = `translate3d(${from.left - to.left}px, ${from.top - to.top}px, 0) scale(${from.width / to.width}, ${from.height / to.height})`;
-  clone.style.transform = start;
-  document.body.append(clone);
-  source.style.visibility = 'hidden';
-  destination.style.visibility = 'hidden';
-  const animation = clone.animate([
-    { transform: start, borderRadius: fromRadius },
-    { transform: 'translate3d(0, 0, 0) scale(1, 1)', borderRadius: toRadius },
-  ], { duration, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
-  return animation.finished.catch(() => {}).finally(() => {
-    clone.remove();
-    source.style.visibility = '';
-    destination.style.visibility = '';
-  });
+function slidePage(outgoing, direction = -1) {
+  if (reduced.matches) return Promise.resolve();
+  const offset = nativeScroll.matches ? `${-direction * innerHeight}px` : `${-direction * 100}%`;
+  const options = { duration: 800, easing: 'cubic-bezier(.65,0,.25,1)' };
+  return Promise.all([
+    stage.animate([{ transform: `translateY(${offset})` }, { transform: 'translateY(0)' }], options).finished,
+    exitPage(outgoing, direction),
+  ]).catch(() => {});
 }
 
 async function openProject(project, card) {
@@ -542,22 +484,13 @@ async function openProject(project, card) {
   indexScroll = scrollPosition();
   const box = card.querySelector('.work-box');
   box.classList.remove('is-distorting');
-  const from = box.getBoundingClientRect();
   const outgoing = snapshotPage();
-  if (outgoing) outgoing.querySelector(`[data-project="${project.id}"] .work-box`).style.visibility = 'hidden';
-  index.hidden = true;
-  article.hidden = false;
   title.textContent = project.title;
   setProjectMedia(project, box.querySelector('video')?.currentTime || 0);
   setView('project');
   setScrollPosition(0);
   transitionScroll = scrollPosition();
-  await Promise.all([
-    morph(from, hero.getBoundingClientRect(), box, hero),
-    minimizeGrid(outgoing),
-    ...(!reduced.matches ? [title.animate([{ opacity: 0 }, { opacity: 1 }],
-      { duration: 600, easing: 'ease-out' }).finished.catch(() => {})] : []),
-  ]);
+  await slidePage(outgoing);
   (project.id === 'hairtracker' ? hairToy.element.querySelector('.hair-title') : project.id === 'metaball-painting' ? paintingToy.element.querySelector('.paint-title') : title).focus({ preventScroll: true });
   transitionScroll = undefined;
   busy = false;
@@ -569,37 +502,12 @@ async function goBack(focusReturn = false) {
   if (busy || view === 'home') return;
   busy = true;
   const returningProject = view === 'project';
-  const returnDuration = nativeScroll.matches ? 460 : 720;
   if (returningProject) {
-    const from = hero.getBoundingClientRect();
     const outgoing = snapshotPage();
-    if (outgoing) outgoing.querySelector('.project-hero').style.visibility = 'hidden';
-    article.hidden = true;
-    index.hidden = false;
     setView(selected.project.section || 'work');
     setScrollPosition(indexScroll);
-    const box = selected.card.querySelector('.work-box');
-    // Restore the list, then keep the returning artwork in the visible area.
-    // A partly offscreen last row needs a different scroll position than the
-    // one at which its thumbnail was originally clicked.
-    const bounds = box.getBoundingClientRect();
-    const topInset = nativeScroll.matches ? 80 : 24;
-    const bottomInset = 100;
-    const available = Math.max(1, innerHeight - topInset - bottomInset);
-    let correction = 0;
-    if (bounds.height > available || bounds.top < topInset) correction = bounds.top - topInset;
-    else if (bounds.bottom > innerHeight - bottomInset) correction = bounds.bottom - (innerHeight - bottomInset);
-    if (correction) setScrollPosition(Math.max(0, scrollPosition() + correction));
     transitionScroll = scrollPosition();
-    indexScroll = transitionScroll;
-    const destination = box.getBoundingClientRect();
-    await Promise.all([
-      morph(from, destination, hero, box, returnDuration),
-      fadeSnapshot(outgoing),
-      ...(!reduced.matches ? Array.from((selected.project.section === 'play' ? playGrid : grid).querySelectorAll('.work-card'), (card) => card.animate([
-        { transform: 'scale(.7)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 },
-      ], { duration: returnDuration, easing: 'cubic-bezier(.22,1,.36,1)' }).finished.catch(() => {})) : []),
-    ]);
+    await slidePage(outgoing, 1);
     if (focusReturn) selected.card.focus({ preventScroll: true });
     else if (article.contains(document.activeElement)) document.activeElement.blur();
   } else {
@@ -640,13 +548,7 @@ async function showWork(next = 'work') {
   if (!reduced.matches && fromHome) main.classList.add('is-page-sliding');
   setView(next);
   setScrollPosition(0);
-  if (!reduced.matches) {
-    const options = { duration: 800, easing: 'cubic-bezier(.65,0,.25,1)' };
-    await Promise.all([
-      stage.animate([{ transform: nativeScroll.matches ? `translateY(${innerHeight}px)` : 'translateY(100%)' }, { transform: 'translateY(0)' }], options).finished,
-      exitPage(outgoing),
-    ]).catch(() => {});
-  }
+  await slidePage(outgoing);
   main.classList.remove('is-page-sliding');
   transitionScroll = undefined;
   busy = false;
