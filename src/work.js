@@ -668,7 +668,7 @@ function scrollIntent(delta) {
   if (now - lastScroll > 220 || Math.sign(delta) !== Math.sign(scrollTotal)) scrollTotal = 0;
   lastScroll = now;
   scrollTotal += delta;
-  const threshold = 180;
+  const threshold = view === 'home' ? 90 : 180;
   if (Math.abs(scrollTotal) < threshold) return;
   if (view === 'home' && scrollTotal > 0) showWork();
   else if (view !== 'home' && scrollTotal < 0) goBack();
