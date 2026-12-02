@@ -792,3 +792,20 @@ html { width: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   main:not([data-view='home']) .mobile-ball-controls { pointer-events: none; }
   .mobile-ball-controls { position: fixed; z-index: 7; right: var(--nav-right, 16px); width: 64px; margin: 0; flex-direction: column; align-items: flex-end; gap: 0; }
 }
+
+/* Give Safari's edge-color sampler a live painted surface on theme changes.
+   One pixel avoids covering the animated background with an opaque header. */
+@media (max-width: 800px), (pointer: coarse) {
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    z-index: 1;
+    pointer-events: none;
+    background-color: #f7ece2;
+  }
+  :root[data-theme='dark'] body::before { background-color: #202320; }
+}
