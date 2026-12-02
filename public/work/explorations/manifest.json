@@ -1,0 +1,255 @@
+[
+  {
+    "source": "/Users/ryanfuruyama/Desktop/Splice Work/coso stuff/Saved Stack.png",
+    "archived": "archive/project-assets/explorations/coso-saved.png",
+    "variants": [
+      {
+        "file": "public/work/explorations/coso-saved-640.webp",
+        "width": 640,
+        "bytes": 21364
+      },
+      {
+        "file": "public/work/explorations/coso-saved-1200.webp",
+        "width": 1200,
+        "bytes": 51262
+      },
+      {
+        "file": "public/work/explorations/coso-saved-1800.webp",
+        "width": 1800,
+        "bytes": 85196
+      }
+    ]
+  },
+  {
+    "source": "/Users/ryanfuruyama/Desktop/Splice Work/Canvas Case Study/canvas/CANVAS PRESY/b slide 31 pink.png",
+    "archived": "archive/project-assets/explorations/canvas.png",
+    "variants": [
+      {
+        "file": "public/work/explorations/canvas-tight-640.webp",
+        "width": 640,
+        "bytes": 13748
+      },
+      {
+        "file": "public/work/explorations/canvas-tight-1200.webp",
+        "width": 1200,
+        "bytes": 25966
+      },
+      {
+        "file": "public/work/explorations/canvas-tight-1652.webp",
+        "width": 1652,
+        "bytes": 34442
+      }
+    ],
+    "crop": [
+      242,
+      78,
+      1652,
+      1122
+    ]
+  },
+  {
+    "source": "/Users/ryanfuruyama/Desktop/Splice Work/design sprint mobile explorations/Packs 2 Stacks/pack seeded stack.png",
+    "archived": "archive/project-assets/explorations/packs-stacks.png",
+    "variants": [
+      {
+        "file": "public/work/explorations/packs-stacks-640.webp",
+        "width": 640,
+        "bytes": 57862
+      },
+      {
+        "file": "public/work/explorations/packs-stacks-780.webp",
+        "width": 780,
+        "bytes": 70460
+      }
+    ]
+  },
+  {
+    "source": "/Users/ryanfuruyama/Documents/figma/posters 2x/Riso Like Green Gradient.png",
+    "archived": "archive/project-assets/explorations/green-gradient.png",
+    "variants": [
+      {
+        "file": "public/work/explorations/green-gradient-640.webp",
+        "width": 640,
+        "bytes": 136120
+      },
+      {
+        "file": "public/work/explorations/green-gradient-1200.webp",
+        "width": 1200,
+        "bytes": 252058
+      },
+      {
+        "file": "public/work/explorations/green-gradient-1696.webp",
+        "width": 1696,
+        "bytes": 364992
+      }
+    ]
+  },
+  {
+    "source": "/Users/ryanfuruyama/Desktop/portfolio placeholders/github portfolio/Vessel Main Page.png",
+    "archived": "archive/project-assets/explorations/vessel.png",
+    "variants": [
+      {
+        "file": "public/work/explorations/vessel-640.webp",
+        "width": 640,
+        "bytes": 42788
+      },
+      {
+        "file": "public/work/explorations/vessel-1200.webp",
+        "width": 1200,
+        "bytes": 96982
+      },
+      {
+        "file": "public/work/explorations/vessel-1800.webp",
+        "width": 1800,
+        "bytes": 166516
+      }
+    ]
+  },
+  {
+    "source": "/Users/ryanfuruyama/Desktop/portfolio placeholders/github portfolio/Molecules with pebble texture noise.png",
+    "archived": "archive/project-assets/explorations/molecules.png",
+    "variants": [
+      {
+        "file": "public/work/explorations/molecules-640.webp",
+        "width": 640,
+        "bytes": 114908
+      },
+      {
+        "file": "public/work/explorations/molecules-837.webp",
+        "width": 837,
+        "bytes": 207548
+      }
+    ]
+  },
+  {
+    "source": "/Users/ryanfuruyama/Desktop/portfolio placeholders/github portfolio/coffee.png",
+    "archived": "archive/project-assets/explorations/coffee.png",
+    "variants": [
+      {
+        "file": "public/work/explorations/coffee-640.webp",
+        "width": 640,
+        "bytes": 131932
+      },
+      {
+        "file": "public/work/explorations/coffee-1200.webp",
+        "width": 1200,
+        "bytes": 443936
+      },
+      {
+        "file": "public/work/explorations/coffee-1696.webp",
+        "width": 1696,
+        "bytes": 799064
+      }
+    ]
+  },
+  {
+    "source": "/Users/ryanfuruyama/Desktop/Splice Work/coso stuff/V2 Coso Web Prototype 12:15 showing remove swap and new layer add.mov",
+    "archived": "archive/project-assets/explorations/coso-prototype.mov",
+    "duration_seconds": 34.05,
+    "variants": [
+      {
+        "file": "public/work/explorations/coso-prototype-tight-960.mp4",
+        "width": 960,
+        "bytes": 2103059
+      },
+      {
+        "file": "public/work/explorations/coso-prototype-tight-1400.mp4",
+        "width": 1400,
+        "bytes": 4059071
+      }
+    ],
+    "crop": [
+      580,
+      0,
+      1400,
+      1778
+    ]
+  },
+  {
+    "source": "/Users/ryanfuruyama/Documents/Bi-polar diagram sheet v1\u2013v7-2.png",
+    "archived": "archive/project-assets/explorations/bipolar-diagrams.png",
+    "variants": [
+      {
+        "file": "public/work/explorations/bipolar-diagrams-640.webp",
+        "width": 640,
+        "bytes": 257260
+      },
+      {
+        "file": "public/work/explorations/bipolar-diagrams-1192.webp",
+        "width": 1192,
+        "bytes": 797164
+      }
+    ]
+  },
+  {
+    "source": "/Users/ryanfuruyama/Documents/bipolar macro explorations.png",
+    "archived": "archive/project-assets/explorations/bipolar-macros.png",
+    "variants": [
+      {
+        "file": "public/work/explorations/bipolar-macros-640.webp",
+        "width": 640,
+        "bytes": 357858
+      },
+      {
+        "file": "public/work/explorations/bipolar-macros-1192.webp",
+        "width": 1192,
+        "bytes": 1065862
+      }
+    ]
+  },
+  {
+    "source": "/Users/ryanfuruyama/Desktop/Splice Work/vessel case study folder/Mod Slider Positions.png",
+    "archived": "archive/project-assets/explorations/mod-slider.png",
+    "variants": [
+      {
+        "file": "public/work/explorations/mod-slider-640.webp",
+        "width": 640,
+        "bytes": 27280
+      },
+      {
+        "file": "public/work/explorations/mod-slider-1200.webp",
+        "width": 1200,
+        "bytes": 71144
+      },
+      {
+        "file": "public/work/explorations/mod-slider-1800.webp",
+        "width": 1800,
+        "bytes": 118940
+      }
+    ]
+  },
+  {
+    "source": "/Users/ryanfuruyama/Desktop/Splice Work/vessel case study folder/Vessel UI Video.mov",
+    "duration_seconds": 33.8,
+    "variants": [
+      {
+        "file": "public/work/explorations/vessel-ui-960.mp4",
+        "width": 960,
+        "bytes": 1138773
+      },
+      {
+        "file": "public/work/explorations/vessel-ui-1600.mp4",
+        "width": 1600,
+        "bytes": 2770434
+      }
+    ],
+    "poster": "public/work/explorations/vessel-ui-poster-1200.webp"
+  },
+  {
+    "source": "/Users/ryanfuruyama/Desktop/Splice Work/vessel case study folder/Screen Recording 2025-01-22 at 9.47.09\u202fPM.mov",
+    "duration_seconds": 20.52,
+    "variants": [
+      {
+        "file": "public/work/explorations/vessel-controls-640.mp4",
+        "width": 640,
+        "bytes": 108796
+      },
+      {
+        "file": "public/work/explorations/vessel-controls-958.mp4",
+        "width": 958,
+        "bytes": 195191
+      }
+    ],
+    "poster": "public/work/explorations/vessel-controls-poster-958.webp"
+  }
+]

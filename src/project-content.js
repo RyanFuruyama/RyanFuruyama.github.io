@@ -1,0 +1,986 @@
+export const caseStudies = {
+  "supio": {
+    "blocks": [{ "type": "paragraph", "text": "coming soon" }]
+  },
+  "splice": {
+    "source": "archive/legacy-site/pages/work_splice_daw_integration/original.html",
+    "blocks": [
+      {
+        "type": "headline",
+        "text": "AI assisted music creation"
+      },
+      {
+        "type": "heading",
+        "text": "product strategy and design — 2024"
+      },
+      {
+        "type": "paragraph",
+        "text": "A breakthrough workflow for capturing musical ideas in context and discovering compatible assets to keep your flow going."
+      },
+      {
+        "type": "paragraph",
+        "text": "Drop in any sound; from hummed ideas, to song sections, to MIDI, and retrieve filterable lists of sonically compatible assets. In key, on tempo, and playable beat-matched over your work."
+      },
+      {
+        "type": "embed",
+        "src": "https://www.youtube-nocookie.com/embed/-hCX5KLzW3k",
+        "title": "Splice Studio One integration product walkthrough"
+      },
+      {
+        "type": "heading",
+        "text": "background"
+      },
+      {
+        "type": "paragraph",
+        "text": "Splice is a multi-faceted subscription service for musicians, best known for its high quality catalog of royalty-free musical assets."
+      },
+      {
+        "type": "paragraph",
+        "text": "DAWs are digital spaces for recording, arranging, and mixing music. Pro-Tools and Garage Band are examples of DAWs."
+      },
+      {
+        "type": "paragraph",
+        "text": "In a DAW, musical context can be leveraged to optimize and automate how Splice content gets found, delivered, and used. Many new opportunities branch from there."
+      },
+      {
+        "type": "heading",
+        "text": "opportunity"
+      },
+      {
+        "type": "paragraph",
+        "text": "Early 2024, the makers of Studio One (a DAW), approached Splice about partnering on their upcoming release."
+      },
+      {
+        "type": "paragraph",
+        "text": "We took a request for content and grew it into something much bigger: an opportunity to release a ground-breaking AI assisted workflow for music makers."
+      },
+      {
+        "type": "paragraph",
+        "text": "We created a first of its kind product that can intake musical ideas and sort Splice's catalog by compatibility, while offering filtering for additional control. It's the best tool that's been released for getting unstuck and finishing music."
+      },
+      {
+        "type": "heading",
+        "text": "my role"
+      },
+      {
+        "type": "paragraph",
+        "text": "I led design on all aspects of the product experience. Initial concepts, iterative revisions to find the product opportunity, prototyping, web flows for sign up and account management, UX, UI, etc."
+      },
+      {
+        "type": "paragraph",
+        "text": "I collaborated with colleagues on invaluable pre-release research, initial webpage concepts and copy, through many iterations together until we had it right."
+      },
+      {
+        "type": "heading",
+        "text": "what problem does it solve?"
+      },
+      {
+        "type": "paragraph",
+        "text": "Time to failure. One pitfall in the Splice experience had been a workflow gap between finding musical assets that are interesting, then confirming that they will work in context. The prior workflow included surface switching, context switching, and repeated editing and review to determine whether an asset could be modified to work. We wanted to shorten the time and effort to failure to something close to 0."
+      },
+      {
+        "type": "subheading",
+        "text": "dilemma of choice"
+      },
+      {
+        "type": "paragraph",
+        "text": "Splice has the best catalog of its kind in the market. The quality of the concepts, the execution, the sounds themselves, has been widely credited with improving the music we hear on the radio. However, as they approach the 2 million mark for assets, adding to this massive catalog will naturally have diminishing returns. The more content a cloud service offers, the more they add to the difficult problem of how a user navigates those vast choices. We sought to avoid this issue altogether with a new discovery workflow that will improve as the catalog grows."
+      },
+      {
+        "type": "heading",
+        "text": "who is it for?"
+      },
+      {
+        "type": "paragraph",
+        "text": "We initially had newer musicians in mind, and our first concepts were about helping people get started. We called that the \"blank slate\" problem. However, we failed to validate this as priority problem with our audience. Rather the opposite. Many music makers, beginner to advanced, have abundant ideas. The problem musicians care about most is finishing."
+      },
+      {
+        "type": "paragraph",
+        "text": "So, we made a major pivot to a product experience that assumes a user can bring their own ideas. We focused on helping them expand, extend, and complete those ideas."
+      },
+      {
+        "type": "paragraph",
+        "text": "We also gave careful consideration to our context as a subscription add-on to a newly purchased product, as well as the overall busy nature of DAWs. To address this, we focused on clean inviting UI and built the first ever Splice free trial that includes 100% unlocked use of the product. People can try the integration with no risk. We then added always-free assets for our most subscription wary customers. In their case, the initial product goal is for them to discover the superior quality of Splice sounds."
+      },
+      {
+        "type": "image",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/splice-24-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/splice-24-1168.webp",
+            "width": 1168
+          }
+        ],
+        "width": 1168,
+        "height": 642,
+        "alt": "Splice product interface"
+      },
+      {
+        "type": "heading",
+        "text": "preview in context"
+      },
+      {
+        "type": "paragraph",
+        "text": "To eliminate the gap between finding a sample we love, and learning whether it works in our song, all samples preview in key, at the right BPM, and most importantly, start playback on beat over your music. Users know instantly if a sample is working, and can fly through previews as their music continues to play."
+      },
+      {
+        "type": "image",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/splice-27-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/splice-27-1168.webp",
+            "width": 1168
+          }
+        ],
+        "width": 1168,
+        "height": 642,
+        "alt": "Splice product interface"
+      },
+      {
+        "type": "heading",
+        "text": "search with sound"
+      },
+      {
+        "type": "paragraph",
+        "text": "This is the flagship feature. Splice has developed musical compatibility AI, a service that can pair sound by how well they fit together. The tech was initially releasing in Create, a loop builder that uses a stack of samples as reference to find the next best layer. We asked if it might be possible to use that tech, CoSo, to sort long, filterable, lists of samples rather than finding one at a time. The machine learning team supported us with an API update before we launched. The end result is an AI assisted music making workflow that's highly user driven. Give it context and a job, and it delivers materials to inspire and fuel the next steps. It's a machine for getting unstuck; it drastically improves the speed of sample discovery, accuracy, and implementation."
+      },
+      {
+        "type": "image",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/splice-30-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/splice-30-740.webp",
+            "width": 740
+          }
+        ],
+        "width": 740,
+        "height": 1740,
+        "alt": "Splice product interface"
+      },
+      {
+        "type": "image",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/splice-31-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/splice-31-740.webp",
+            "width": 740
+          }
+        ],
+        "width": 740,
+        "height": 1740,
+        "alt": "Splice product interface"
+      },
+      {
+        "type": "image",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/splice-32-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/splice-32-740.webp",
+            "width": 740
+          }
+        ],
+        "width": 740,
+        "height": 1740,
+        "alt": "Splice product interface"
+      },
+      {
+        "type": "image",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/splice-33-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/splice-33-740.webp",
+            "width": 740
+          }
+        ],
+        "width": 740,
+        "height": 1740,
+        "alt": "Splice product interface"
+      },
+      {
+        "type": "heading",
+        "text": "the humble onboarding"
+      },
+      {
+        "type": "paragraph",
+        "text": "Our simple onboarding was the space where we iterated the most on design. One of our foundational design goals was to be minimalist and efficient, so we mostly avoided talking to the user elsewhere in the product. The onboarding is the crucial space to explain what this tool is for, what Splice is, and entice people to try it. More than anything, through many rounds of testing and feedback, we revised our language. For example, it took 6 months to land on Search with Sound as the phrase that made sense to testers! We learned that the more we tried to explain our features, the more confused people were. When we kept the copy simple most testers intuited how the tool worked correctly."
+      },
+      {
+        "type": "heading",
+        "text": "screens"
+      },
+      {
+        "type": "image",
+        "caption": "logged out homepage",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/splice-37-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/splice-37-740.webp",
+            "width": 740
+          }
+        ],
+        "width": 740,
+        "height": 1740,
+        "alt": "logged out homepage"
+      },
+      {
+        "type": "image",
+        "caption": "search panel",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/splice-38-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/splice-38-740.webp",
+            "width": 740
+          }
+        ],
+        "width": 740,
+        "height": 1740,
+        "alt": "search panel"
+      },
+      {
+        "type": "image",
+        "caption": "regular search results",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/splice-39-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/splice-39-740.webp",
+            "width": 740
+          }
+        ],
+        "width": 740,
+        "height": 1740,
+        "alt": "regular search results"
+      },
+      {
+        "type": "image",
+        "caption": "search with sound hover",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/splice-40-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/splice-40-740.webp",
+            "width": 740
+          }
+        ],
+        "width": 740,
+        "height": 1740,
+        "alt": "search with sound hover"
+      },
+      {
+        "type": "image",
+        "caption": "search with sound results",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/splice-41-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/splice-41-740.webp",
+            "width": 740
+          }
+        ],
+        "width": 740,
+        "height": 1740,
+        "alt": "search with sound results"
+      }
+    ]
+  },
+  "output": {
+    "source": "archive/legacy-site/pages/work_output/original.html",
+    "blocks": [
+      {
+        "type": "headline",
+        "text": "building the instruments of tomorrow"
+      },
+      {
+        "type": "heading",
+        "text": "ux and research — 2018"
+      },
+      {
+        "type": "paragraph",
+        "text": "Output is a music company that creates various products that inspire and empower musicians. Mostly it's software instruments, but they also sell furniture. I handled UX for our instruments and website, and helped launch a first of its kind content subscription service/instrument called Arcade. Towards the end of my time I redesigned their web platform."
+      },
+      {
+        "type": "heading",
+        "text": "background"
+      },
+      {
+        "type": "paragraph",
+        "text": "I was initially hired at Output to help with wire-frames for their first large scale software product. They were looking for assistance designing features, layouts, and flows. Quickly I found the opportunity to contribute to the overall function of design on the team, introducing research and usability tests to our iterative process, and refining how we documented designs for developer handoff."
+      },
+      {
+        "type": "heading",
+        "text": "opportunity"
+      },
+      {
+        "type": "paragraph",
+        "text": "My first project at Output was a subscription/instrument called Arcade. Arcade combines a loop subscription service that provides fresh sounds daily with a web-connected loop-manipulating instrument that gets feature updates regularly."
+      },
+      {
+        "type": "paragraph",
+        "text": "At the time it was a novel concept. It had just become widely accessible to connect audio plugins to the cloud, and no one had done anything impressive with that technology before us. To my knowledge, Arcade was the first software synth to get regular over-the-air updates, unlocking the possibility to release, learn, and iterate in a fashion that had not yet penetrated the industry."
+      },
+      {
+        "type": "heading",
+        "text": "my role"
+      },
+      {
+        "type": "paragraph",
+        "text": "My title was ux designer, and at Output this meant everything design related until the final visuals. I did research, user flows, layouts and IA. From time to time I did end to end work including visual designs, like on the marketplace browser for Arcade, and in some UI nuances like pitch shifting and our knob designs."
+      },
+      {
+        "type": "image",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/output-11-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/output-11-995.webp",
+            "width": 995
+          }
+        ],
+        "width": 995,
+        "height": 620,
+        "alt": "Output Arcade product interface",
+        "video": "/public/work/case-studies/output-11-995.mp4"
+      },
+      {
+        "type": "heading",
+        "text": "playing Arcade"
+      },
+      {
+        "type": "paragraph",
+        "text": "An overview gif of the various screens and UI of Arcade’s instrument section."
+      },
+      {
+        "type": "heading",
+        "text": "browsing content in Arcade"
+      },
+      {
+        "type": "paragraph",
+        "text": "A look at how musicians find and load new sounds in Arcade."
+      },
+      {
+        "type": "image",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/output-16-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/output-16-995.webp",
+            "width": 995
+          }
+        ],
+        "width": 995,
+        "height": 620,
+        "alt": "Output Arcade product interface",
+        "video": "/public/work/case-studies/output-16-995.mp4"
+      },
+      {
+        "type": "heading",
+        "text": "screens"
+      },
+      {
+        "type": "image",
+        "caption": "Arcade main page",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/output-18-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/output-18-1400.webp",
+            "width": 1400
+          }
+        ],
+        "width": 1998,
+        "height": 1250,
+        "alt": "Arcade main page"
+      },
+      {
+        "type": "image",
+        "caption": "loop editing window",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/output-19-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/output-19-750.webp",
+            "width": 750
+          }
+        ],
+        "width": 750,
+        "height": 468,
+        "alt": "loop editing window"
+      },
+      {
+        "type": "image",
+        "caption": "modifier editing window",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/output-20-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/output-20-750.webp",
+            "width": 750
+          }
+        ],
+        "width": 750,
+        "height": 468,
+        "alt": "modifier editing window"
+      },
+      {
+        "type": "image",
+        "caption": "mixer and effects",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/output-21-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/output-21-750.webp",
+            "width": 750
+          }
+        ],
+        "width": 750,
+        "height": 469,
+        "alt": "mixer and effects"
+      },
+      {
+        "type": "image",
+        "caption": "modulation editor",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/output-22-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/output-22-750.webp",
+            "width": 750
+          }
+        ],
+        "width": 750,
+        "height": 468,
+        "alt": "modulation editor"
+      },
+      {
+        "type": "image",
+        "caption": "browser feed",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/output-23-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/output-23-750.webp",
+            "width": 750
+          }
+        ],
+        "width": 750,
+        "height": 468,
+        "alt": "browser feed"
+      },
+      {
+        "type": "image",
+        "caption": "browser: product lines",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/output-24-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/output-24-750.webp",
+            "width": 750
+          }
+        ],
+        "width": 750,
+        "height": 469,
+        "alt": "browser: product lines"
+      },
+      {
+        "type": "image",
+        "caption": "single product lines page",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/output-25-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/output-25-750.webp",
+            "width": 750
+          }
+        ],
+        "width": 750,
+        "height": 468,
+        "alt": "single product lines page"
+      }
+    ]
+  },
+  "tomatoshark": {
+    "source": "archive/legacy-site/pages/work_tomatoshark/original.html",
+    "blocks": [
+      {
+        "type": "headline",
+        "text": "empowering musicians and songwriters"
+      },
+      {
+        "type": "heading",
+        "text": "design + more — 2014"
+      },
+      {
+        "type": "paragraph",
+        "text": "While working at TomatoShark, I designed an Etsy-like platform for music licensing. Music licensing is a process of granting rights to the use of copyrighted music for film, games, etc."
+      },
+      {
+        "type": "heading",
+        "text": "background"
+      },
+      {
+        "type": "paragraph",
+        "text": "TomatoShark was a disruptor in the music licensing industry. We gave musicians tools to license directly to the end buyer, and built an online marketplace with fresh, original music, limitless potential, and flexible purchasing options for buyers."
+      },
+      {
+        "type": "heading",
+        "text": "opportunity"
+      },
+      {
+        "type": "paragraph",
+        "text": "There's no easy way to get into music licensing for creators. If you're lucky enough to get a placement, it's not uncommon to get a bad deal. We saw an opportunity to provide safety, convenience, and guidance to both buyers and sellers in this industry."
+      },
+      {
+        "type": "paragraph",
+        "text": "This was my introduction to design. There was no designer on the team, so I fell into that role in addition to my PM responsibilities. Over 2 years, I made a lot of mistakes, learned even more, and fell in love with design and product development."
+      },
+      {
+        "type": "paragraph",
+        "text": "I conducted constant research to uncover pain points in the industry, and developed solutions to the problems I found. Behind the basic marketplace tools we created was a flexible, equitable contract system, and a complex, yet easy to use algorithm that helped our sellers price out any licensing scenario (from large placements in major blockbuster films to simple wedding videos)."
+      },
+      {
+        "type": "heading",
+        "text": "my role"
+      },
+      {
+        "type": "paragraph",
+        "text": "I handled design from initial ideation and validation to feature flows and layouts, then handed my work off to a visual designer to elevate the look and feel."
+      },
+      {
+        "type": "paragraph",
+        "text": "This included research, CX, UX, account tools, landing pages, and everything that goes into launching a web platform."
+      },
+      {
+        "type": "image",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/tomatoshark-13-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/tomatoshark-13-1400.webp",
+            "width": 1400
+          }
+        ],
+        "width": 1469,
+        "height": 878,
+        "alt": "TomatoShark product interface",
+        "video": "/public/work/case-studies/tomatoshark-13-1400.mp4"
+      },
+      {
+        "type": "heading",
+        "text": "basic site overview"
+      },
+      {
+        "type": "paragraph",
+        "text": "Shoppers were encouraged to begin their search as their first action on the site."
+      },
+      {
+        "type": "paragraph",
+        "text": "All songs could be easily previewed and licensed, with no need to create an account."
+      },
+      {
+        "type": "heading",
+        "text": "streamlined checkout"
+      },
+      {
+        "type": "paragraph",
+        "text": "We kept checkout within the license selection UI to keep it as streamlined as possible. No extra pages."
+      },
+      {
+        "type": "paragraph",
+        "text": "Research and testing led to a simple two tiered hierarchy for license options."
+      },
+      {
+        "type": "paragraph",
+        "text": "Shoppers ranged in experience, from first-time music licensers to professionals, so checkout process was made to be simple, educational, but also demonstrate our deep knowledge of music licensing to the user to establish trust."
+      },
+      {
+        "type": "image",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/tomatoshark-21-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/tomatoshark-21-1400.webp",
+            "width": 1400
+          }
+        ],
+        "width": 1469,
+        "height": 878,
+        "alt": "TomatoShark product interface",
+        "video": "/public/work/case-studies/tomatoshark-21-1400.mp4"
+      },
+      {
+        "type": "heading",
+        "text": "screens"
+      },
+      {
+        "type": "image",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/tomatoshark-23-500.webp",
+            "width": 500
+          }
+        ],
+        "width": 500,
+        "height": 1533,
+        "alt": "TomatoShark product interface"
+      },
+      {
+        "type": "image",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/tomatoshark-24-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/tomatoshark-24-1000.webp",
+            "width": 1000
+          }
+        ],
+        "width": 1000,
+        "height": 1563,
+        "alt": "TomatoShark product interface"
+      },
+      {
+        "type": "image",
+        "variants": [
+          {
+            "src": "/public/work/case-studies/tomatoshark-25-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/tomatoshark-25-1400.webp",
+            "width": 1400
+          }
+        ],
+        "width": 1680,
+        "height": 1225,
+        "alt": "TomatoShark product interface"
+      }
+    ]
+  },
+  "astra": {
+    "source": "archive/project-assets/astra-retro/manifest.json",
+    "blocks": [
+      {
+        "type": "headline",
+        "text": "a more inviting way to shape sound"
+      },
+      {
+        "type": "heading",
+        "text": "product design — 2021 · unreleased"
+      },
+      {
+        "type": "paragraph",
+        "text": "Astra play was a learning synth built for newer music makers. I translated a dense, expert oriented sound design system into an instrument built around simple shapes, visual feedback, and learning through play."
+      },
+      {
+        "type": "paragraph",
+        "text": "The goal was to provide the depth of a professional synth without asking someone to learn sound design before they could make music."
+      },
+      {
+        "type": "heading",
+        "text": "background"
+      },
+      {
+        "type": "paragraph",
+        "text": "Towards the end of 2020, Splice was exploring how they might serve newer musicians better, to widen their addressable market. New musicians that began a Splice Sounds subscription (access to loops) rarely retained."
+      },
+      {
+        "type": "paragraph",
+        "text": "New musicians typically don’t have good “gear” yet, like drum machines and great synths, so they are less likely to have a good foundation to lay in loops. Splice planned to address this opportunity by adding essential instruments to the primary Splice subscription, and offering great sounds for that gear in the marketplace. We launched Skills, a music production education platform, around the same time."
+      },
+      {
+        "type": "paragraph",
+        "text": "The dream was to one day integrate all of our services, so learning, making music, and purchasing Splice content could be presented as one synergistic, sticky membership experience."
+      },
+      {
+        "type": "paragraph",
+        "text": "My task with Astra Play was to take tech from a finished software synth Splice has purchased, and design a product suited to new music makers and Splice"
+      },
+      {
+        "type": "heading",
+        "text": "my role"
+      },
+      {
+        "type": "paragraph",
+        "text": "I was the sole designer on Astra Play. My task was to take the technology from a finished synth Splice had purchased and turn it into a product better suited to newer musicians and the Splice ecosystem."
+      },
+      {
+        "type": "paragraph",
+        "text": "I broke down the underlying functionality, rethought the interface, explored a visual language for each sound source, and prototyped how those shapes would respond to parameter changes. I also designed the experience for previewing and purchasing new presets from the cloud marketplace."
+      },
+      {
+        "type": "heading",
+        "text": "the starting point"
+      },
+      {
+        "type": "paragraph",
+        "text": "The acquired synth offered a deep set of sound sources, modulation options, and effects. Its interface exposed that complexity directly. Astra Play needed a different starting point: helping someone find a sound they liked and confidently make it their own."
+      },
+      {
+        "type": "image",
+        "width": 1920,
+        "height": 1200,
+        "variants": [
+          {
+            "src": "/public/work/case-studies/astra-original-interface-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/astra-original-interface-1400.webp",
+            "width": 1400
+          }
+        ],
+        "caption": "original Astra interface; Splice styling by Alex Fitch",
+        "alt": "The original Astra interface, with dense oscillator controls, modulation lanes, effects, and a keyboard",
+        "background": null
+      },
+      {
+        "type": "heading",
+        "text": "designing for play"
+      },
+      {
+        "type": "paragraph",
+        "text": "I organized the instrument around a few essential ideas: how the volume changes over time, the character of the sound source, and filtering. Large, distinct controls made these relationships visible. A dot-grid visualizer added feedback while playing and shaping sounds, and a dedicated information area could explain parameters as people explored."
+      },
+      {
+        "type": "paragraph",
+        "text": "The instrument was designed to be preset-driven. Splice sound designers would work in a more complex interface to create the source sounds, effects, and modulations. Musicians would get access to that expertise through a much simpler set of controls."
+      },
+      {
+        "type": "paragraph",
+        "text": "I wanted to move away from the visual conventions of traditional synths. Simple shapes, parameter-driven animation, and a black-paper texture gave the interface an organic feel while keeping the focus on the sound."
+      },
+      {
+        "type": "image",
+        "width": 2048,
+        "height": 790,
+        "variants": [
+          {
+            "src": "/public/work/case-studies/astra-early-iteration-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/astra-early-iteration-1400.webp",
+            "width": 1400
+          }
+        ],
+        "caption": "an early Astra Play prototype showing the animated controls",
+        "alt": "Astra Play prototype demonstrating animated envelope, sound-source, and filter controls",
+        "background": null,
+        "video": "/public/work/case-studies/astra-play-animations-1600.mp4",
+        "videoMobile": "/public/work/case-studies/astra-play-animations-960.mp4"
+      },
+      {
+        "type": "heading",
+        "text": "making sound visible"
+      },
+      {
+        "type": "paragraph",
+        "text": "Each sound source needed a visual identity that could communicate its behavior as parameters changed. The challenge was to make those identities useful together: two sources could overlap in the same space, so a shape that looked good on its own also had to remain readable in combination."
+      },
+      {
+        "type": "paragraph",
+        "text": "I explored analog subtractive, grain, sample, FM, and wavetable sources. For analog sounds, changing the number of sides and the smoothness of corners could move the shape from a circle to a square or a many-sided form. FM used pointed shapes that could shift between tight spikes and broader, smoother points."
+      },
+      {
+        "type": "image",
+        "width": 1240,
+        "height": 701,
+        "variants": [
+          {
+            "src": "/public/work/case-studies/astra-sound-sources-original-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/astra-sound-sources-original-1240.webp",
+            "width": 1240
+          }
+        ],
+        "caption": "analog, grain, wavetable, and FM sound-source designs",
+        "alt": "Yellow analog shapes, pink grain shapes, green wavetable shapes, and blue FM shapes showing different parameter states",
+        "background": "#202320"
+      },
+      {
+        "type": "heading",
+        "text": "finding the sample shape"
+      },
+      {
+        "type": "paragraph",
+        "text": "The sample source was the hardest to resolve. I explored ways to show playback direction and trimming through changes to a single shape, balancing a clear connection to the sound with a graphic that would work alongside the other sources."
+      },
+      {
+        "type": "image",
+        "width": 1520,
+        "height": 2119,
+        "variants": [
+          {
+            "src": "/public/work/case-studies/astra-sample-explorations-original-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/astra-sample-explorations-original-1400.webp",
+            "width": 1400
+          },
+          {
+            "src": "/public/work/case-studies/astra-sample-explorations-original-1520.webp",
+            "width": 1520
+          }
+        ],
+        "caption": "exploring how sample direction and trimming could be represented visually",
+        "alt": "A sheet of pink sample-source shape explorations, including forward, reversed, and trimmed variations",
+        "background": "#202320"
+      },
+      {
+        "type": "heading",
+        "text": "testing combinations"
+      },
+      {
+        "type": "paragraph",
+        "text": "I built matrices of source pairings to see which designs stayed readable when overlaid with other sources or with themselves. I then prototyped the most promising combinations to find conflicts that only appeared as the shapes animated and changed form."
+      },
+      {
+        "type": "image",
+        "width": 6728,
+        "height": 4238,
+        "variants": [
+          {
+            "src": "/public/work/case-studies/astra-source-pairings-original-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/astra-source-pairings-original-1400.webp",
+            "width": 1400
+          },
+          {
+            "src": "/public/work/case-studies/astra-source-pairings-original-2400.webp",
+            "width": 2400
+          }
+        ],
+        "caption": "testing sound-source combinations and overlap",
+        "alt": "A matrix of paired sound-source graphics showing how different colors and shapes overlap inside instrument cards",
+        "background": "#202320"
+      },
+      {
+        "type": "heading",
+        "text": "the final design"
+      },
+      {
+        "type": "image",
+        "width": 3642,
+        "height": 1454,
+        "variants": [
+          {
+            "src": "/public/work/unreleased-synth-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/unreleased-synth-1200.webp",
+            "width": 1200
+          },
+          {
+            "src": "/public/work/unreleased-synth-1800.webp",
+            "width": 1800
+          }
+        ],
+        "caption": "the final Astra Play design, before the engineering-constrained revision",
+        "alt": "Final Astra Play interface with envelope controls, layered sound-source graphics, a central dot-grid visualizer, and effects"
+      },
+      {
+        "type": "heading",
+        "text": "adapting to engineering constraints"
+      },
+      {
+        "type": "paragraph",
+        "text": "The first design required changes to how macro effects were mapped. When that became a barrier, I developed a second approach that kept the existing engine and effect behavior, simplified the primary interface, and put more emphasis on presets and the marketplace."
+      },
+      {
+        "type": "paragraph",
+        "text": "Apart from adding the visualizer, this version avoided changes to the underlying synth functionality. It was a way to preserve the intent of the redesign while reducing what engineering would need to build."
+      },
+      {
+        "type": "image",
+        "width": 1696,
+        "height": 790,
+        "variants": [
+          {
+            "src": "/public/work/case-studies/astra-second-iteration-640.webp",
+            "width": 640
+          },
+          {
+            "src": "/public/work/case-studies/astra-second-iteration-1400.webp",
+            "width": 1400
+          }
+        ],
+        "caption": "a second approach built around the existing engine and effect behavior",
+        "alt": "The second Astra Play interface with sound-source controls, a central dot-grid visualizer, and a preset browser",
+        "background": null
+      },
+      {
+        "type": "heading",
+        "text": "what happened"
+      },
+      {
+        "type": "paragraph",
+        "text": "Astra Play’s redesigned interface was not released. Priorities changed, and Splice shipped the more complex sound-design interface instead. The screens here show my unreleased work, including the second design developed around those technical constraints."
+      },
+      {
+        "type": "paragraph",
+        "text": "The project brought together two ideas I kept returning to at Splice: reducing the complexity of powerful creative tools, and connecting discovery with making music. It also included the preset-preview and download experience for the cloud marketplace, Splice Connect."
+      }
+    ]
+  }
+};

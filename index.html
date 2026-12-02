@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, shrink-to-fit=no" />
+    <meta name="theme-color" content="#f7ece2" />
+    <meta name="description" content="Ryan Furuyama’s portfolio, in progress." />
+    <title>Ryan Furuyama — portfolio</title>
+    <link rel="preload" href="/public/fonts/ibm-plex-mono-400.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="stylesheet" href="/src/fonts.css?v=1" />
+    <link rel="stylesheet" href="/src/style.css?v=124" />
+  </head>
+  <body>
+    <canvas id="graph-paper" aria-hidden="true"></canvas>
+    <div class="ball-size-preview" aria-hidden="true" hidden></div>
+    <main aria-label="portfolio" data-view="home">
+      <header class="identity">
+        <div class="identity-controls">
+        <div class="ball-controls" role="group" aria-label="ball controls"></div>
+        <button class="theme-switch" type="button" role="switch" aria-checked="false" aria-label="dark mode">
+          <svg class="switch-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
+          <svg class="switch-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" /></svg>
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span class="control-tooltip" aria-hidden="true">light mode</span>
+        </button>
+        </div>
+        <div class="identity-copy">
+          <h3><a class="home-link" href="#home">Ryan Furuyama</a></h3>
+          <p>product + design</p>
+        </div>
+      </header>
+      <button class="project-back" type="button" aria-label="back to work" hidden>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg>
+      </button>
+      <header class="mobile-header" aria-label="site header" hidden>
+        <div class="mobile-header-back"></div>
+        <a class="home-link mobile-header-name" href="#home">Ryan Furuyama</a>
+        <div class="mobile-header-theme"></div>
+      </header>
+      <section class="work-stage" aria-label="selected work" hidden>
+        <div class="work-index">
+          <h2 class="section-label" tabindex="-1">selected work</h2>
+          <div class="work-grid"></div>
+          <section class="work-type-tools" aria-labelledby="type-tools-heading">
+            <h2 class="section-label" id="type-tools-heading">typography</h2>
+            <a class="typography-link" href="/typography.html"><span>typography playground</span><span aria-hidden="true">↗</span></a>
+          </section>
+          <section class="work-assets" aria-labelledby="work-assets-heading">
+            <h2 class="section-label" id="work-assets-heading">bits</h2>
+            <div class="work-assets-grid"></div>
+          </section>
+        </div>
+        <div class="play-index" hidden>
+          <h2 class="section-label" tabindex="-1">play</h2>
+          <div class="work-grid play-grid"></div>
+        </div>
+        <article class="project-view" hidden>
+          <div class="project-hero" aria-hidden="true"></div>
+          <h2 class="project-title" tabindex="-1"></h2>
+          <div class="project-content"></div>
+        </article>
+        <section class="about-view" aria-label="about Ryan" hidden>
+          <a class="linkedin-link" href="https://www.linkedin.com/in/ryanfuruyama/" target="_blank" rel="noopener noreferrer" aria-label="Ryan Furuyama on LinkedIn">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.37 24H.4V7.98h4.97V24ZM2.88 5.79A2.89 2.89 0 1 1 2.9 0a2.89 2.89 0 0 1-.02 5.79ZM24 24h-4.97v-7.8c0-1.86-.04-4.25-2.59-4.25-2.59 0-2.99 2.02-2.99 4.12V24H8.48V7.98h4.77v2.19h.07c.66-1.26 2.29-2.59 4.7-2.59 5.03 0 5.98 3.31 5.98 7.61V24Z" /></svg>
+          </a>
+          <div class="about-copy">
+            <p>I've been in product for <span data-career-start="2014">over a decade</span>, helping people make music, navigate marketplaces, and work with AI. I've led small teams and built first of their kind products, often starting with an ambiguous problem and no established path. I like making complex things feel simple.</p>
+            <p>My design process is built around understanding why. I've always enjoyed trying to understand things. I'm grateful to do it for a living.</p>
+            <p>These days I prototype directly on the codebase, design with coding agents, and ship my own work.</p>
+            <p>Most recently I served as a lead/staff designer at Supio, building agentic legal products and managing our small design team.</p>
+            <p>I love donuts, baking bread, fashion, and damn good coffee.</p>
+          </div>
+          <section class="resume-section" aria-labelledby="resume-heading">
+            <div class="resume-heading"><h2 id="resume-heading">work experience</h2><a class="resume-download" href="/public/documents/ryan-furuyama-resume-2026.pdf?v=1d1e99f81f" download="Ryan-Furuyama-Resume-2026.pdf">download résumé</a></div>
+            <div class="resume-content">
+              <article class="resume-role">
+                <p class="resume-dates">2025 — 2026</p>
+                <div><h3>Supio</h3><p class="resume-job-title">staff product designer</p><p>Shipped straight to code for an agentic legal workflow product. Worked across chat, live transcription, communications products, and more. Served on the company leadership team. Managed the design team and partnered with leadership on product strategy.</p></div>
+              </article>
+              <article class="resume-role">
+                <p class="resume-dates">2020 — 2024</p>
+                <div><h3>Splice</h3><p class="resume-job-title">sr. product designer</p><p>Serving 300K+ musicians through a content focused marketplace, desktop app, and mobile app. Launched groundbreaking AI music workflows and served on our company leadership team.</p></div>
+              </article>
+              <article class="resume-role">
+                <p class="resume-dates">2017 — 2020</p>
+                <div><h3>Output</h3><p class="resume-job-title">ux designer</p><p>Launched and grew a monthly subscriber base for Arcade, an instrument / content subscription. Created and ran the research program. Matured our design practice. Built our e-commerce platform.</p></div>
+              </article>
+              <article class="resume-role">
+                <p class="resume-dates">2014 — 2016</p>
+                <div><h3>TomatoShark</h3><p class="resume-job-title">product manager</p><p>Owned research, copywriting, legal, CX, and design for a 0-1 startup. Hyper focused on user feedback. Found product market fit and built a marketplace for a legally complex transaction.</p></div>
+              </article>
+            </div>
+          </section>
+        </section>
+      </section>
+    </main>
+    <div class="nav-backdrop" aria-hidden="true"></div>
+    <nav class="bottom-nav" aria-label="main navigation">
+      <button type="button" class="work-nav">work</button>
+      <!-- <button type="button" class="play-nav">play</button> -->
+      <button type="button" class="about-nav">about</button>
+    </nav>
+    <script type="module" src="/src/text-wash.js?v=2"></script>
+    <script type="module" src="/src/site-typography.js?v=6"></script>
+    <script type="module" src="/src/theme.js?v=5"></script>
+    <script type="module" src="/src/grid.js?v=97"></script>
+    <script type="module" src="/src/ball-controls.js?v=17"></script>
+    <script type="module" src="/src/identity.js?v=5"></script>
+    <script type="module" src="/src/resume-share.js?v=1"></script>
+    <script type="module" src="/src/work.js?v=114"></script>
+  </body>
+</html>

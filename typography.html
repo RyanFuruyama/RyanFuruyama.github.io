@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>typography — Ryan Furuyama</title>
+  <link rel="stylesheet" href="/src/fonts.css?v=1" />
+  <link rel="stylesheet" href="/src/typography.css?v=2">
+  <script type="module" src="/src/typography.js?v=2"></script>
+</head>
+<body class="typography-playground">
+  <header class="toolbar"><a href="/">← work</a><span>typography playground</span><button id="theme" type="button">dark mode</button></header>
+  <div class="layout">
+    <aside aria-label="typography controls">
+      <h2 class="ui-title">dial it in</h2>
+      <p class="note">Choose a style or click its sample. Changes apply across the portfolio in this browser. Keep the site open in another tab to see it update live.</p>
+      <label for="style">text style</label><select id="style"></select>
+      <label for="font">font</label><select id="font"><option value="mono">IBM Plex Mono</option><option value="display">Fraunces</option><option value="sans">system sans</option><option value="serif">system serif</option></select>
+      <div id="metrics"></div>
+      <label for="weight">weight</label><select id="weight"><option value="300">300 · light</option><option value="400">400 · regular</option></select>
+      <hr>
+      <label for="width">reading width <output id="width-value"></output></label><input id="width" type="range" min="280" max="1000" step="10">
+      <label for="preview-width">preview</label><select id="preview-width"><option value="full">available width</option><option value="390">phone · 390px</option><option value="768">tablet · 768px</option></select>
+      <div class="actions"><button type="button" id="reset-style">reset style</button><button type="button" id="reset-all">reset all</button><button type="button" id="export">export CSS</button></div>
+      <p class="note" id="status" role="status" aria-live="polite">Site typography is live in this browser. Export CSS to keep a copy.</p>
+    </aside>
+    <main id="preview">
+      <article id="writing" aria-label="writing sample">
+        <section class="sample" data-style="h1"><span class="tag">h1</span><h1>making room for a little play</h1></section>
+        <section class="sample" data-style="body-large"><span class="tag">body large</span><p class="body-large">The best tools leave room for discovery. They help us follow a small idea, hear something unexpected, and find a direction we couldn't have planned.</p></section>
+        <section class="sample" data-style="h2"><span class="tag">h2</span><h2>a starting point, not a destination</h2></section>
+        <section class="sample" data-style="body-med"><span class="tag">body med</span><p class="body-med">A blank page can be an invitation or an obstacle. In my work as a ux designer, I look for ways to make the first step feel small, useful, and inviting. A good interface gives people enough structure to begin and enough freedom to make something their own.</p><p class="body-med">Sometimes that means simplifying a workflow. Sometimes it means adding a moment of delight. The details matter: a clear label, an honest explanation, or a control that responds just as you expect. <strong>Emphasis should help a reader find the point.</strong> <em>A softer change of voice can help, too.</em></p></section>
+        <section class="sample" data-style="h3"><span class="tag">h3</span><h3>listen before you simplify</h3></section>
+        <section class="sample" data-style="body-med"><p class="body-med">Design starts with the people using a product. Watch where they pause, what they repeat, and what they work around. A prototype turns those observations into something we can discuss, test, and improve.</p><ul class="body-med"><li>Make the next step easy to understand.</li><li>Let the feedback arrive at the right moment.</li><li>Leave room for a surprising result.</li></ul><blockquote class="body-med">A useful tool can make a difficult task feel like an open door.</blockquote><p class="body-med">Try an <a href="#details">inline link</a>, a number like 12,345.67, or a short piece of <code>inline code</code>. Each should feel at home in the paragraph.</p></section>
+        <section class="sample" data-style="h4" id="details"><span class="tag">h4</span><h4>the details add up</h4></section>
+        <section class="sample" data-style="body-small"><span class="tag">body small</span><p class="body-small">Small text still deserves space to breathe. Use this style for supporting context, project notes, and the information a reader might return to after the main story. Check the line length as well as the size: readability is a relationship between both.</p></section>
+        <figure class="sample" data-style="caption"><div class="figure-art" aria-hidden="true"><span></span><span></span><span></span></div><span class="tag">caption</span><figcaption>A small study in shape and space. A caption should support the image without competing with the story.</figcaption></figure>
+        <section class="sample" data-style="body-med"><p class="body-med">Good typography carries a story without asking the reader to think about it. Change the scale, compare the rhythm, and see how the page feels at a narrower width.</p></section>
+      </article>
+    </main>
+  </div>
+  <dialog id="export-dialog"><form method="dialog"><button class="close" aria-label="close">×</button></form><h2 class="ui-title">your type settings</h2><p class="note">Copy these tokens, or download the stylesheet. These settings are already active on the portfolio in this browser.</p><textarea id="css-output" aria-label="exported CSS" readonly></textarea><div class="actions"><button type="button" id="copy">copy CSS</button><button type="button" id="download">download CSS</button></div><p id="export-status" class="note" role="status"></p></dialog>
+</body>
+</html>

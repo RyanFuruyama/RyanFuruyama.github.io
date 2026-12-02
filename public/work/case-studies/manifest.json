@@ -1,0 +1,477 @@
+[
+  {
+    "project": "splice",
+    "source": "archive/legacy-site/assets/542c94f88b01-hLwpyD2XXCqcVr9pvNZFsRxOrcU.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/splice-24-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/splice-24-1168.webp",
+        "width": 1168
+      }
+    ]
+  },
+  {
+    "project": "splice",
+    "source": "archive/legacy-site/assets/9c7d19dd25a7-n7XLI6EIoz0KdW8rozP6lo5Dk.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/splice-27-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/splice-27-1168.webp",
+        "width": 1168
+      }
+    ]
+  },
+  {
+    "project": "splice",
+    "source": "archive/legacy-site/assets/72ae8ff884c5-paDI3SpmCrEPQEev0bdowcEmg.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/splice-30-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/splice-30-740.webp",
+        "width": 740
+      }
+    ]
+  },
+  {
+    "project": "splice",
+    "source": "archive/legacy-site/assets/4b58a254602c-F49Lzpc0OKaPqIwwUImJkWY9so.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/splice-31-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/splice-31-740.webp",
+        "width": 740
+      }
+    ]
+  },
+  {
+    "project": "splice",
+    "source": "archive/legacy-site/assets/cfc474bc16e0-QMvnOHM9ZZY9EiwCEtKKpyJr5yQ.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/splice-32-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/splice-32-740.webp",
+        "width": 740
+      }
+    ]
+  },
+  {
+    "project": "splice",
+    "source": "archive/legacy-site/assets/75705f626292-slBWldUHYJi3uUrOxEieTSC2u0.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/splice-33-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/splice-33-740.webp",
+        "width": 740
+      }
+    ]
+  },
+  {
+    "project": "splice",
+    "source": "archive/legacy-site/assets/2a9302e43855-Dk8TG1vLXgMPwpvDQqxGWuWU.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/splice-37-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/splice-37-740.webp",
+        "width": 740
+      }
+    ]
+  },
+  {
+    "project": "splice",
+    "source": "archive/legacy-site/assets/988ac125b4a0-SMjK6ftzrXylPYwIl7eXvKBGGE.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/splice-38-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/splice-38-740.webp",
+        "width": 740
+      }
+    ]
+  },
+  {
+    "project": "splice",
+    "source": "archive/legacy-site/assets/1cf16a380fcd-KfD9Rnkmi85axAEAmsOQvbMZf24.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/splice-39-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/splice-39-740.webp",
+        "width": 740
+      }
+    ]
+  },
+  {
+    "project": "splice",
+    "source": "archive/legacy-site/assets/c109c134664f-DbLzmWqgYzeNutN38537Z3gHos.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/splice-40-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/splice-40-740.webp",
+        "width": 740
+      }
+    ]
+  },
+  {
+    "project": "splice",
+    "source": "archive/legacy-site/assets/fe6d77217877-j3sCVkdFKG1eXS0ItBcuOVKlEYY.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/splice-41-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/splice-41-740.webp",
+        "width": 740
+      }
+    ]
+  },
+  {
+    "project": "output",
+    "source": "archive/legacy-site/assets/6456ac0fea6e-90EGriBeUcJ8FzjJGxfkUoktDiQ.gif",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/output-11-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/output-11-995.webp",
+        "width": 995
+      }
+    ],
+    "video": "/public/work/case-studies/output-11-995.mp4"
+  },
+  {
+    "project": "output",
+    "source": "archive/legacy-site/assets/5f0563652643-Ou479a72FlR8MTUiN00ISjbs07M.gif",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/output-16-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/output-16-995.webp",
+        "width": 995
+      }
+    ],
+    "video": "/public/work/case-studies/output-16-995.mp4"
+  },
+  {
+    "project": "output",
+    "source": "archive/legacy-site/assets/b6a31e56ea5e-oK0mSmaQWxTwkT0XaOfCq07QBo.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/output-18-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/output-18-1400.webp",
+        "width": 1400
+      }
+    ]
+  },
+  {
+    "project": "output",
+    "source": "archive/legacy-site/assets/7341910145c8-jeKRF2NNSHBpsfd2vrUO0bzTw.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/output-19-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/output-19-750.webp",
+        "width": 750
+      }
+    ]
+  },
+  {
+    "project": "output",
+    "source": "archive/legacy-site/assets/bbc68ed14c83-NWgyjUepAnRB5Xk4Xgax7OFboNU.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/output-20-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/output-20-750.webp",
+        "width": 750
+      }
+    ]
+  },
+  {
+    "project": "output",
+    "source": "archive/legacy-site/assets/e9e36b6661a1-oeKfuXOtxYlevmtBNOd5OwkFsfY.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/output-21-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/output-21-750.webp",
+        "width": 750
+      }
+    ]
+  },
+  {
+    "project": "output",
+    "source": "archive/legacy-site/assets/2a72c56470ad-DWOHCcDSGUXF4FVCSXvvHv9GYTM.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/output-22-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/output-22-750.webp",
+        "width": 750
+      }
+    ]
+  },
+  {
+    "project": "output",
+    "source": "archive/legacy-site/assets/16bd14f7f9d8-z8O0EjRbN8SiRP8naWeBnp1R9oQ.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/output-23-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/output-23-750.webp",
+        "width": 750
+      }
+    ]
+  },
+  {
+    "project": "output",
+    "source": "archive/legacy-site/assets/79a721aca1e4-VZIVbSW5a0U1CKJNix9qotDPfY.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/output-24-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/output-24-750.webp",
+        "width": 750
+      }
+    ]
+  },
+  {
+    "project": "output",
+    "source": "archive/legacy-site/assets/c0dd19c0bdb0-SzN05EHRiHBhEXcMYjN6TcnLg.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/output-25-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/output-25-750.webp",
+        "width": 750
+      }
+    ]
+  },
+  {
+    "project": "tomatoshark",
+    "source": "archive/legacy-site/assets/545673b9ec06-0CFYB08oq2KubJromIYW3MuV6o.gif",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/tomatoshark-13-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/tomatoshark-13-1400.webp",
+        "width": 1400
+      }
+    ],
+    "video": "/public/work/case-studies/tomatoshark-13-1400.mp4"
+  },
+  {
+    "project": "tomatoshark",
+    "source": "archive/legacy-site/assets/eeb1cdc63b21-RgUfyzU9k0xvpFxuXkSjbXVugY.gif",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/tomatoshark-21-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/tomatoshark-21-1400.webp",
+        "width": 1400
+      }
+    ],
+    "video": "/public/work/case-studies/tomatoshark-21-1400.mp4"
+  },
+  {
+    "project": "tomatoshark",
+    "source": "archive/legacy-site/assets/3d3afceaa430-9WhRZ4HHd2eHETFKo8hJZPlgE.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/tomatoshark-23-500.webp",
+        "width": 500
+      }
+    ]
+  },
+  {
+    "project": "tomatoshark",
+    "source": "archive/legacy-site/assets/09f7669e91e5-p8jdyNyV4kLRjCii48oau0r9t1A.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/tomatoshark-24-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/tomatoshark-24-1000.webp",
+        "width": 1000
+      }
+    ]
+  },
+  {
+    "project": "tomatoshark",
+    "source": "archive/legacy-site/assets/de4ead1b8c88-0WvyPJUz6MHm85WQwXzaOjZk.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/tomatoshark-25-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/tomatoshark-25-1400.webp",
+        "width": 1400
+      }
+    ]
+  },
+  {
+    "project": "astra",
+    "source": "archive/project-assets/astra-retro/original-interface.png",
+    "slide": 14,
+    "variants": [
+      {
+        "src": "/public/work/case-studies/astra-original-interface-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/astra-original-interface-1400.webp",
+        "width": 1400
+      }
+    ]
+  },
+  {
+    "project": "astra",
+    "source": "archive/project-assets/astra-retro/early-iteration.png",
+    "slide": 15,
+    "variants": [
+      {
+        "src": "/public/work/case-studies/astra-early-iteration-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/astra-early-iteration-1400.webp",
+        "width": 1400
+      }
+    ],
+    "video_source": "archive/project-assets/astra-originals/animations.mov",
+    "videos": [
+      {
+        "src": "/public/work/case-studies/astra-play-animations-960.mp4",
+        "width": 960,
+        "bytes": 470350
+      },
+      {
+        "src": "/public/work/case-studies/astra-play-animations-1600.mp4",
+        "width": 1600,
+        "bytes": 1183036
+      }
+    ]
+  },
+  {
+    "project": "astra",
+    "source": "archive/project-assets/astra-retro/second-iteration.png",
+    "slide": 16,
+    "variants": [
+      {
+        "src": "/public/work/case-studies/astra-second-iteration-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/astra-second-iteration-1400.webp",
+        "width": 1400
+      }
+    ]
+  },
+  {
+    "project": "astra",
+    "source": "archive/project-assets/astra-originals/sample-explorations.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/astra-sample-explorations-original-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/astra-sample-explorations-original-1400.webp",
+        "width": 1400
+      },
+      {
+        "src": "/public/work/case-studies/astra-sample-explorations-original-1520.webp",
+        "width": 1520
+      }
+    ],
+    "previous_source": "archive/project-assets/astra-retro/sample-explorations.png"
+  },
+  {
+    "project": "astra",
+    "source": "archive/project-assets/astra-originals/source-pairings.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/astra-source-pairings-original-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/astra-source-pairings-original-1400.webp",
+        "width": 1400
+      },
+      {
+        "src": "/public/work/case-studies/astra-source-pairings-original-2400.webp",
+        "width": 2400
+      }
+    ],
+    "previous_source": "archive/project-assets/astra-retro/source-pairings.png"
+  },
+  {
+    "project": "astra",
+    "source": "archive/project-assets/astra-originals/sound-sources.png",
+    "variants": [
+      {
+        "src": "/public/work/case-studies/astra-sound-sources-original-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/public/work/case-studies/astra-sound-sources-original-1240.webp",
+        "width": 1240
+      }
+    ],
+    "previous_source": "archive/project-assets/astra-retro/sound-sources.png"
+  }
+]

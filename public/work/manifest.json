@@ -1,0 +1,235 @@
+[
+  {
+    "project": "supio",
+    "source": "archive/project-assets/supio.png",
+    "original_size": [
+      3218,
+      1914
+    ],
+    "variants": [
+      {
+        "file": "public/work/supio-640.webp",
+        "width": 640,
+        "height": 381,
+        "bytes": 8208
+      },
+      {
+        "file": "public/work/supio-1200.webp",
+        "width": 1200,
+        "height": 714,
+        "bytes": 23226
+      },
+      {
+        "file": "public/work/supio-1800.webp",
+        "width": 1800,
+        "height": 1071,
+        "bytes": 41458
+      }
+    ],
+    "video": {
+      "source": "archive/project-assets/supio-prototype.mov",
+      "duration_seconds": 17.87,
+      "variants": [
+        {
+          "file": "public/work/supio-prototype-960.mp4",
+          "width": 960,
+          "fps": 24,
+          "bytes": 211084
+        },
+        {
+          "file": "public/work/supio-prototype-1600.mp4",
+          "width": 1600,
+          "fps": 30,
+          "bytes": 475777
+        }
+      ]
+    }
+  },
+  {
+    "project": "unreleased-synth",
+    "source": "archive/project-assets/unreleased-synth.png",
+    "original_size": [
+      3642,
+      1454
+    ],
+    "variants": [
+      {
+        "file": "public/work/unreleased-synth-640.webp",
+        "width": 640,
+        "height": 256,
+        "bytes": 14876
+      },
+      {
+        "file": "public/work/unreleased-synth-1200.webp",
+        "width": 1200,
+        "height": 479,
+        "bytes": 41992
+      },
+      {
+        "file": "public/work/unreleased-synth-1800.webp",
+        "width": 1800,
+        "height": 719,
+        "bytes": 77872
+      }
+    ]
+  },
+  {
+    "project": "splice",
+    "source": "archive/project-assets/splice.png",
+    "original_size": [
+      1084,
+      1740
+    ],
+    "variants": [
+      {
+        "file": "public/work/splice-480.webp",
+        "width": 480,
+        "height": 770,
+        "bytes": 24682
+      },
+      {
+        "file": "public/work/splice-800.webp",
+        "width": 800,
+        "height": 1284,
+        "bytes": 53878
+      },
+      {
+        "file": "public/work/splice-1084.webp",
+        "width": 1084,
+        "height": 1740,
+        "bytes": 85434
+      }
+    ],
+    "header": {
+      "source": "archive/legacy-site/assets/68c7ebac2ed5-sddefault.webp",
+      "original_size": [
+        640,
+        480
+      ],
+      "variants": [
+        {
+          "file": "public/work/splice-legacy-header-640.webp",
+          "width": 640,
+          "height": 360,
+          "bytes": 27064
+        }
+      ],
+      "crop": [
+        0,
+        60,
+        640,
+        420
+      ]
+    }
+  },
+  {
+    "project": "output",
+    "source": "archive/project-assets/output-interface.png",
+    "original_size": [
+      1900,
+      1786
+    ],
+    "variants": [
+      {
+        "file": "public/work/output-interface-640.webp",
+        "width": 640,
+        "height": 602,
+        "bytes": 50158
+      },
+      {
+        "file": "public/work/output-interface-1200.webp",
+        "width": 1200,
+        "height": 1128,
+        "bytes": 123614
+      },
+      {
+        "file": "public/work/output-interface-1800.webp",
+        "width": 1800,
+        "height": 1692,
+        "bytes": 219172
+      }
+    ],
+    "header": {
+      "source": "archive/legacy-site/assets/408c8a2b026d-g8fbXudb3lvmVKyL6iKD36vNPqA.png",
+      "original_size": [
+        1243,
+        1199
+      ],
+      "variants": [
+        {
+          "file": "public/work/output-legacy-header-640.webp",
+          "width": 640,
+          "height": 617,
+          "bytes": 57988
+        },
+        {
+          "file": "public/work/output-legacy-header-1200.webp",
+          "width": 1200,
+          "height": 1158,
+          "bytes": 180278
+        },
+        {
+          "file": "public/work/output-legacy-header-1243.webp",
+          "width": 1243,
+          "height": 1199,
+          "bytes": 201304
+        }
+      ]
+    }
+  },
+  {
+    "project": "tomatoshark",
+    "source": "archive/project-assets/tomatoshark-vinyl.png",
+    "original_size": [
+      1536,
+      1024
+    ],
+    "variants": [
+      {
+        "file": "public/work/tomatoshark-vinyl-640.webp",
+        "width": 640,
+        "height": 427,
+        "bytes": 36748
+      },
+      {
+        "file": "public/work/tomatoshark-vinyl-1200.webp",
+        "width": 1200,
+        "height": 800,
+        "bytes": 111692
+      },
+      {
+        "file": "public/work/tomatoshark-vinyl-1536.webp",
+        "width": 1536,
+        "height": 1024,
+        "bytes": 166712
+      }
+    ],
+    "header": {
+      "source": "archive/legacy-site/assets/f49967e3d810-OaXlTU7aEo2VuijRI0XlVeJIqo.png",
+      "original_size": [
+        1500,
+        1249
+      ],
+      "variants": [
+        {
+          "file": "public/work/tomatoshark-header-640.webp",
+          "width": 640,
+          "height": 533,
+          "bytes": 79984
+        },
+        {
+          "file": "public/work/tomatoshark-header-1200.webp",
+          "width": 1200,
+          "height": 999,
+          "bytes": 205534
+        },
+        {
+          "file": "public/work/tomatoshark-header-1500.webp",
+          "width": 1500,
+          "height": 1249,
+          "bytes": 310534
+        }
+      ]
+    }
+  }
+]

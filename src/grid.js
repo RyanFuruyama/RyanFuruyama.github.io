@@ -1,0 +1,866 @@
+import { createGridTextWash } from './grid-text-wash.js?v=3';
+import { createMobileMetaballs } from './mobile-metaballs.js?v=5';
+import { ballOptions, defaultRadius, sizedRadius, contactRadius, touchDiameter, TouchSizeHistory, snapPoint, variableSizingAvailable } from './ball-settings.js?v=8';
+
+// All art direction lives here so the notebook pattern is easy to tune.
+const settings = {
+  spacing: 24,
+  crossRadius: 2.2,
+  accentRadius: 3.2,
+  accentSpinScale: 1.3,
+  accentEvery: 4,
+  ink: '167, 58, 53',
+  hoverInk: [94, 117, 69],
+  crossOpacity: 0.23,
+  crossOpacityMin: 0,
+  crossOpacityMax: 0.33,
+  crossDimThreshold: 0.45,
+  accentOpacity: 0.8,
+  accentColors: ['164, 120, 39', '94, 117, 69', '108, 160, 187', '167, 58, 53', '40, 39, 36'],
+  circleColors: ['164, 120, 39', '94, 117, 69', '108, 160, 187', '167, 58, 53', '255, 221, 0'],
+  duration: 1000,
+  clickRadius: 24,
+  hoverRadius: 150,
+  hoverOpacityBoost: 0.7,
+  dotHoverRadius: 65,
+  dotRadius: 0.85,
+  returnDuration: 1400,
+  circleDuration: 2400,
+  snapDuration: 500,
+  circleOpacity: 0.38,
+  overlayOpacity: 0.45,
+  circleHold: 1500,
+  circleShrink: 700,
+  circleGrain: 14,
+  circleGrainFPS: 12,
+  liquidTransitionDuration: 200,
+  liquidOverlayDuration: 180,
+  liquidRippleDuration: 630,
+  liquidRippleDelay: 140,
+  liquidRipplePeak: 129.5,
+  liquidRippleAmplitude: 4.8,
+};
+
+const canvas = document.querySelector('#graph-paper');
+const ctx = canvas.getContext('2d');
+// On iOS, keep the complete animated background in sticky document content.
+// One canvas preserves the grid, paper, and metaballs’ original compositing.
+const stickyGridTest = CSS.supports('-webkit-touch-callout', 'none') &&
+  matchMedia('(max-width: 800px), (pointer: coarse)').matches;
+if (stickyGridTest) {
+  document.documentElement.classList.add('sticky-grid-test');
+  const layer = document.createElement('div');
+  layer.className = 'sticky-grid-layer'; layer.setAttribute('aria-hidden', 'true');
+  document.body.prepend(layer); layer.append(canvas);
+}
+const gridCtx = ctx;
+const drawTextWash = createGridTextWash(() => { if (motion.matches) restart(); });
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const mobileRendering = matchMedia('(max-width: 600px), (pointer: coarse)');
+let width = 0;
+let height = 0;
+let accents = [];
+let crosses = [];
+let dots = [];
+const circles = [];
+const blobCanvas = document.createElement('canvas');
+const blobCtx = blobCanvas.getContext('2d');
+let liquidTransition = { from: ballOptions.overlay ? 0 : 1, to: ballOptions.overlay ? 0 : 1, start: 0 };
+
+function liquidity(now) {
+  if (motion.matches) return liquidTransition.to;
+  const toOverlay = liquidTransition.to === 0;
+  const duration = toOverlay ? settings.liquidOverlayDuration : settings.liquidTransitionDuration;
+  const progress = Math.max(0, Math.min(1, (now - liquidTransition.start) / duration));
+  const eased = toOverlay ? progress ** 1.5 : progress ** 3;
+  return liquidTransition.from + (liquidTransition.to - liquidTransition.from) * eased;
+}
+
+function rippleProfile() {
+  return {
+    phase: Math.random() * Math.PI * 2,
+    speed: .78 + Math.random() * .44,
+    strength: .65 + Math.random() * .4,
+    duration: .3 + Math.random() * .8,
+    direction: Math.random() < .5 ? -1 : 1,
+  };
+}
+
+function liquidRipple(now, durationScale = 1) {
+  if (motion.matches || liquidTransition.to !== 1 || liquidTransition.from >= 1) return 0;
+  const time = (now - liquidTransition.start - settings.liquidRippleDelay) / (settings.liquidRippleDuration * durationScale);
+  if (time <= 0 || time >= 1) return 0;
+  const peak = settings.liquidRipplePeak / settings.liquidRippleDuration;
+  if (time <= peak) return 0.45 * Math.sin(time / peak * Math.PI / 2);
+  const decay = (time - peak) / (1 - peak);
+  return 0.45 * (Math.exp(-3.5 * decay) - Math.exp(-3.5)) / (1 - Math.exp(-3.5));
+}
+const grainCanvas = document.createElement('canvas');
+grainCanvas.width = grainCanvas.height = 128;
+const grainCtx = grainCanvas.getContext('2d');
+let lastGrainFrame = -1;
+let grainPattern;
+let blobBuffers;
+let blobPixels;
+let blobGeometryKey = '';
+let blobGrainFrame = -1;
+let frame;
+let previousTime;
+let mobileMetaballs;
+let mobileGPUAttempted = false;
+function prepareMobileMetaballs() {
+  if (mobileGPUAttempted || !mobileRendering.matches || document.hidden) return;
+  mobileGPUAttempted = true;
+  mobileMetaballs = createMobileMetaballs();
+}
+// Compile before the first tap when the browser has idle time.
+if ('requestIdleCallback' in window) window.requestIdleCallback(prepareMobileMetaballs, { timeout: 1500 });
+else setTimeout(prepareMobileMetaballs, 300);
+const crossBuckets = Array.from({ length: 9 * 33 }, () => []);
+let crossStyles = [];
+const pointer = { x: 0, y: 0, active: false };
+const sizePreview = document.querySelector('.ball-size-preview');
+let heldPointer;
+let contactDiagnostics;
+const contactReadings = { event: 'waiting for a touch', touch: '—', pointer: '—', used: '—' };
+let diagnosticTime = 0;
+let releasedBall;
+let baseInk = settings.ink.split(',').map(Number);
+let darkTheme = false;
+function syncTheme() {
+  darkTheme = document.documentElement.dataset.theme === 'dark';
+  settings.ink = darkTheme ? '210, 135, 120' : '167, 58, 53';
+  settings.hoverInk = darkTheme ? [162, 184, 135] : [94, 117, 69];
+  baseInk = settings.ink.split(',').map(Number);
+  crossStyles = Array.from({ length: 9 * 33 }, (_, index) => {
+    const tint = Math.floor(index / 33) / 8;
+    const opacity = (index % 33) / 32;
+    const ink = baseInk.map((channel, i) => Math.round(channel + (settings.hoverInk[i] - channel) * tint));
+    return `rgba(${ink.join(',')}, ${opacity})`;
+  });
+}
+document.addEventListener('portfolio-theme-change', () => { syncTheme(); restart(); });
+syncTheme();
+
+function updateHighlight(mark, dt, radius = settings.hoverRadius) {
+  let target = 0;
+  if (pointer.active && !motion.matches) {
+    const dx = mark.x - pointer.x;
+    const dy = mark.y - pointer.y;
+    const distance = Math.hypot(dx, dy);
+    const proximity = Math.max(0, 1 - distance / radius);
+    target = settings.hoverOpacityBoost * proximity ** 2;
+  }
+  const current = mark.highlight || 0;
+  const response = 1 - Math.exp(-dt / (target > current ? 100 : settings.returnDuration));
+  mark.highlight = motion.matches ? 0 : current + (target - current) * response;
+}
+
+function line(x, y, angle, radius) {
+  const dx = Math.cos(angle) * radius;
+  const dy = Math.sin(angle) * radius;
+  gridCtx.moveTo(x - dx, y - dy);
+  gridCtx.lineTo(x + dx, y + dy);
+}
+
+function placePoint(x, y) {
+  return ballOptions.snap ? snapPoint(x, y, width, height, settings.spacing * settings.accentEvery) : { x, y };
+}
+
+function enforceBallLimit(now) {
+  const active = circles.filter((circle) => circle.retireAt === undefined);
+  for (const circle of active.slice(0, Math.max(0, active.length - ballOptions.ballLimit))) circle.retireAt = now;
+}
+
+function circleDestination(circle, now) {
+  const transition = circle.snapTransition;
+  if (!transition || motion.matches) return { x: circle.x, y: circle.y };
+  const progress = Math.max(0, Math.min(1, (now - transition.start) / settings.snapDuration));
+  // A short lead-in, a small overshoot, then a quick, smooth settle.
+  const peak = 0.72;
+  const overshoot = 0.08;
+  const segment = progress < peak ? progress / peak : (progress - peak) / (1 - peak);
+  const lead = segment ** 2;
+  const smooth = progress < peak
+    ? lead * lead * (3 - 2 * lead)
+    : segment * segment * (3 - 2 * segment);
+  const eased = progress < peak ? (1 + overshoot) * smooth : 1 + overshoot * (1 - smooth);
+  if (progress === 1) circle.snapTransition = undefined;
+  return {
+    x: transition.x + (circle.x - transition.x) * eased,
+    y: transition.y + (circle.y - transition.y) * eased,
+  };
+}
+
+function retargetCircles(now) {
+  for (const circle of circles) {
+    const from = circleDestination(circle, now);
+    const target = placePoint(circle.originalX, circle.originalY);
+    circle.x = target.x;
+    circle.y = target.y;
+    circle.snapTransition = motion.matches ? undefined : { ...from, start: now };
+  }
+}
+
+function spinAccent(x, y) {
+  if (motion.matches) return;
+  const accent = accents.find((accent) => Math.hypot(x - accent.x, y - accent.y) <= settings.clickRadius);
+  if (!accent) return;
+  const now = performance.now();
+  // Let an in-progress turn finish instead of snapping back on repeated taps.
+  if (now >= accent.start && now < accent.start + settings.duration) return;
+  accent.start = now;
+}
+
+function addCircle(x, y, radius = defaultRadius(width)) {
+  const originalX = x;
+  const originalY = y;
+  ({ x, y } = placePoint(x, y));
+  const margin = radius * 1.15 + 4;
+  const edge = Math.floor(Math.random() * 4);
+  const startX = edge === 0 ? -margin : edge === 1 ? width + margin : x;
+  const startY = edge === 2 ? -margin : edge === 3 ? height + margin : y;
+  const start = performance.now();
+  circles.push({ startX, startY, x, y, originalX, originalY, radius, wobblePhase: Math.random() * Math.PI * 2, start,
+    group: { shrinkAt: start + settings.circleDuration + settings.circleHold },
+    color: settings.circleColors[Math.floor(Math.random() * settings.circleColors.length)] });
+  if (ballOptions.countLimited) enforceBallLimit(start);
+  else if (circles.length > 30) circles.shift();
+}
+
+function shrinkAt(circle) {
+  return circle.retireAt ?? (ballOptions.countLimited ? Infinity : circle.group.shrinkAt);
+}
+
+function shrinkingRadius(circle, now) {
+  const progress = Math.max(0, Math.min(1,
+    (now - shrinkAt(circle)) / settings.circleShrink));
+  const eased = progress < 0.5
+    ? 16 * progress ** 5
+    : 1 - (-2 * progress + 2) ** 5 / 2;
+  return circle.radius + (0.5 - circle.radius) * eased;
+}
+
+function overlayGrain(now) {
+  const frame = motion.matches ? 0 : Math.floor(now * settings.circleGrainFPS / 1000);
+  if (frame !== lastGrainFrame) {
+    const image = grainCtx.createImageData(128, 128);
+    for (let i = 0; i < image.data.length; i += 4) {
+      const light = Math.random() > 0.5;
+      image.data[i] = image.data[i + 1] = image.data[i + 2] = light ? 255 : 0;
+      image.data[i + 3] = Math.round(Math.random() * settings.circleGrain * 1.5);
+    }
+    grainCtx.putImageData(image, 0, 0);
+    lastGrainFrame = frame;
+    grainPattern = ctx.createPattern(grainCanvas, 'repeat');
+  }
+  return grainPattern;
+}
+
+function drawCircles(now) {
+  const liquid = liquidity(now);
+  // Keep the shared render gate open for the longest allowed group. Each
+  // group supplies its own envelope, including a complete stop at its end.
+  const ripple = liquidRipple(now, 1.1) > 0 ? 1 : 0;
+  const rippleTime = (now - liquidTransition.start - settings.liquidRippleDelay) / settings.liquidRippleDuration;
+  for (let i = circles.length - 1; i >= 0; i--) {
+    if (now >= shrinkAt(circles[i]) + settings.circleShrink) circles.splice(i, 1);
+  }
+  if (!circles.length) return;
+  for (const circle of circles) {
+    const phase = motion.matches ? 1 : Math.min(1, (now - circle.start) / settings.circleDuration);
+    const travel = phase < 0.25 ? phase * (16 / 7)
+      : 1 - (3 / 7) * ((1 - phase) / 0.75) ** 4;
+    const destination = circleDestination(circle, now);
+    circle.renderX = circle.startX + (destination.x - circle.startX) * travel;
+    circle.renderY = circle.startY + (destination.y - circle.startY) * travel;
+  }
+  // Once blobs stick, share the newest arrival's timer across the whole group.
+  for (let i = 0; liquid > 0.5 && !ballOptions.countLimited && i < circles.length; i++) {
+    for (let j = i + 1; j < circles.length; j++) {
+      const a = circles[i];
+      const b = circles[j];
+      if (a.retireAt !== undefined || b.retireAt !== undefined) continue;
+      if (a.group === b.group) continue;
+      const distance = Math.hypot(a.renderX - b.renderX, a.renderY - b.renderY);
+      // The field forms a bridge just before the circular contours touch.
+      if (distance > (shrinkingRadius(a, now) + shrinkingRadius(b, now)) * 1.2) continue;
+      const previous = b.group;
+      a.group.shrinkAt = Math.max(a.group.shrinkAt, previous.shrinkAt);
+      for (const member of circles) {
+        if (member.group === previous) member.group = a.group;
+      }
+    }
+  }
+  if (liquid === 0) {
+    const grain = overlayGrain(now);
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    for (const circle of circles) {
+      ctx.fillStyle = `rgba(${circle.color}, ${settings.overlayOpacity})`;
+      ctx.beginPath();
+      ctx.arc(circle.renderX, circle.renderY, shrinkingRadius(circle, now), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = grain;
+      const radius = shrinkingRadius(circle, now);
+      ctx.fillRect(circle.renderX - radius, circle.renderY - radius, radius * 2, radius * 2);
+      ctx.restore();
+    }
+    ctx.restore();
+    return;
+  }
+  // Each connected group gets its own traveling wave. Keep the profile stable
+  // throughout a transition, rather than adding frame-to-frame random noise.
+  for (const circle of circles) {
+    const profile = circle.group.rippleProfile ||= rippleProfile();
+    circle.rippleScale = profile.strength * liquidRipple(now, profile.duration);
+    circle.ripplePhase = circle.wobblePhase + profile.phase - rippleTime * Math.PI * 6 * profile.speed * profile.direction;
+  }
+  if (mobileRendering.matches) {
+    prepareMobileMetaballs();
+    for (const circle of circles) circle.renderRadius = shrinkingRadius(circle, now);
+    if (mobileMetaballs?.draw(ctx, circles, {
+      width, height, now, liquid, ripple, rippleTime, motion: motion.matches, settings,
+      opacity: ballOptions.overlay ? settings.overlayOpacity : settings.circleOpacity,
+      composite: ballOptions.overlay ? 'source-over' : darkTheme ? 'screen' : 'multiply',
+    })) return;
+  }
+  // Cache the geometry separately from the 12fps grain. Settled balls do not
+  // need their per-pixel field rebuilt on every animation frame.
+  const scale = mobileRendering.matches ? 0.4 : 0.5;
+  const w = Math.ceil(width * scale);
+  const h = Math.ceil(height * scale);
+  if (blobCanvas.width !== w || blobCanvas.height !== h || !blobBuffers) {
+    blobCanvas.width = w;
+    blobCanvas.height = h;
+    blobBuffers = Array.from({ length: 5 }, () => new Float32Array(w * h));
+    blobPixels = blobCtx.createImageData(w, h);
+    blobGeometryKey = '';
+  }
+  const [field, reds, greens, blues, strongest] = blobBuffers;
+  const geometry = [w, h, scale, liquid, ripple, ripple > 0 ? rippleTime : 0, ballOptions.overlay];
+  for (const circle of circles) {
+    const age = now - circle.start;
+    const phase = motion.matches ? 1 : Math.min(1, age / settings.circleDuration);
+    circle.renderRadius = shrinkingRadius(circle, now);
+    circle.renderWobble = phase < 1 && !motion.matches
+      ? Math.sin(age / 150 + circle.wobblePhase) * 0.035 * (1 - phase) * liquid : 0;
+    circle.renderRotation = circle.renderWobble ? circle.wobblePhase + age / 1100 : 0;
+    circle.rgb ??= circle.color.split(',').map(Number);
+    geometry.push(circle.renderX, circle.renderY, circle.renderRadius, circle.renderWobble,
+      circle.renderRotation, ripple > 0 ? circle.ripplePhase : 0, circle.rippleScale, circle.color);
+  }
+  const geometryKey = geometry.join('|');
+  const geometryChanged = geometryKey !== blobGeometryKey;
+  if (geometryChanged) {
+    blobBuffers.forEach((buffer) => buffer.fill(0));
+    for (const circle of circles) {
+      const x = circle.renderX;
+      const y = circle.renderY;
+      const wobble = circle.renderWobble;
+      const [red, green, blue] = circle.rgb;
+      const cx = x * scale;
+      const cy = y * scale;
+      const radius = circle.renderRadius * scale;
+      const reach = radius * 2.1;
+      const rotation = circle.renderRotation;
+      const cos = Math.cos(rotation);
+      const sin = Math.sin(rotation);
+      const wavePhase = circle.ripplePhase;
+      const waveSin = Math.sin(wavePhase);
+      const waveCos = Math.cos(wavePhase);
+      const waveAmplitude = ripple * settings.liquidRippleAmplitude * circle.rippleScale * scale;
+      const supportSquared = (radius * 2 + waveAmplitude) ** 2;
+      const inverseSupport = 1 / (4 * radius * radius);
+      for (let py = Math.max(0, Math.floor(cy - reach)); py < Math.min(h, cy + reach); py++) {
+        for (let px = Math.max(0, Math.floor(cx - reach)); px < Math.min(w, cx + reach); px++) {
+          const dx = px + 0.5 - cx;
+          const dy = py + 0.5 - cy;
+          const u = wobble ? (dx * cos + dy * sin) / (1 + wobble) : dx;
+          const v = wobble ? (-dx * sin + dy * cos) * (1 + wobble) : dy;
+          let squaredDistance = u * u + v * v;
+          if (squaredDistance >= supportSquared) continue;
+          if (ripple > 0) {
+            // The same seven-lobed traveling wave, using angle identities to
+            // avoid atan2 + sin for every pixel in every circle on phones.
+            const distance = Math.sqrt(squaredDistance);
+            if (distance > 0) {
+              const nx = u / distance;
+              const ny = v / distance;
+              const nx2 = nx * nx;
+              const ny2 = ny * ny;
+              const sin7 = ny * (7 - 56 * ny2 + 112 * ny2 * ny2 - 64 * ny2 * ny2 * ny2);
+              const cos7 = nx * (64 * nx2 * nx2 * nx2 - 112 * nx2 * nx2 + 56 * nx2 - 7);
+              const offset = (sin7 * waveCos + cos7 * waveSin) * waveAmplitude;
+              squaredDistance = Math.max(0, distance - offset) ** 2;
+            }
+          }
+          const normalized = squaredDistance * inverseSupport;
+          if (normalized >= 1) continue;
+          // Compact smooth field: the isolated contour is exactly one radius.
+          const contribution = (1 - normalized) ** 3;
+          const index = py * w + px;
+          field[index] += contribution;
+          // This compact field reaches zero smoothly at its support boundary.
+          // Unlike a truncated distance field, it cannot leave notches where
+          // one circle's influence ends along another circle's outline.
+          if (liquid < 1) strongest[index] = Math.max(strongest[index], contribution);
+          reds[index] += red * contribution;
+          greens[index] += green * contribution;
+          blues[index] += blue * contribution;
+        }
+      }
+    }
+    blobGeometryKey = geometryKey;
+  }
+  const pixels = blobPixels;
+  const threshold = 0.75 ** 3;
+  const grainFrame = motion.matches ? 0 : Math.floor(now * settings.circleGrainFPS / 1000);
+  if (geometryChanged || grainFrame !== blobGrainFrame) {
+    pixels.data.fill(0);
+    const opacity = ballOptions.overlay ? settings.overlayOpacity : settings.circleOpacity;
+    for (let i = 0; i < field.length; i++) {
+      const value = field[i];
+      // Move the contour from the hard circle union to the summed liquid field.
+      // Only the boundary moves; interior opacity is never crossfaded.
+      const surface = liquid === 1 ? value : strongest[i] + (value - strongest[i]) * liquid;
+      const edge = Math.max(0, Math.min(1, (surface - threshold + 0.014) / 0.028));
+      if (!edge) continue;
+      const index = i * 4;
+      // Monochrome grain updates at a quieter cadence than the motion.
+      // Shared pixels keep the texture continuous across merged blobs.
+      let seed = Math.imul(i + 1, 374761393) ^ Math.imul(grainFrame + 1, 668265263);
+      seed = Math.imul(seed ^ (seed >>> 13), 1274126177);
+      const grain = (((seed ^ (seed >>> 16)) >>> 0) / 4294967295 - 0.5) * 2 * settings.circleGrain;
+      pixels.data[index] = reds[i] / value + grain;
+      pixels.data[index + 1] = greens[i] / value + grain;
+      pixels.data[index + 2] = blues[i] / value + grain;
+      pixels.data[index + 3] = 255 * opacity * edge * edge * (3 - 2 * edge);
+    }
+    blobCtx.putImageData(pixels, 0, 0);
+    blobGrainFrame = grainFrame;
+  }
+  ctx.save();
+  ctx.globalCompositeOperation = ballOptions.overlay ? 'source-over' : darkTheme ? 'screen' : 'multiply';
+  ctx.drawImage(blobCanvas, 0, 0, w / scale, h / scale);
+  ctx.restore();
+}
+
+function draw(now) {
+  const dt = Math.min(now - (previousTime ?? now - 16), 50);
+  previousTime = now;
+  ctx.clearRect(0, 0, width, height);
+  // Paint the paper into the canvas so multiply blends against it as well as the marks.
+  gridCtx.fillStyle = darkTheme ? '#202320' : '#f7ece2';
+  gridCtx.fillRect(0, 0, width, height);
+  gridCtx.lineWidth = 0.8;
+  for (const bucket of crossBuckets) bucket.length = 0;
+  for (const cross of crosses) {
+    updateHighlight(cross, dt);
+    // A shared spatial wave drifts through independent local rhythms.
+    const wave = motion.matches ? 0
+      : 0.65 * Math.sin(now / 2200 - cross.x / 180 - cross.y / 260)
+        + 0.35 * Math.sin(now / cross.period + cross.phase);
+    const waveLevel = (wave + 1) / 2;
+    // Widen the invisible portion of the wave, then ease up into the ink.
+    const visibility = Math.max(0, (waveLevel - settings.crossDimThreshold) / (1 - settings.crossDimThreshold));
+    const opacity = motion.matches ? settings.crossOpacity
+      : settings.crossOpacityMin + (settings.crossOpacityMax - settings.crossOpacityMin)
+        * visibility * visibility * (3 - 2 * visibility);
+    const tint = Math.min(1, cross.highlight / settings.hoverOpacityBoost);
+    const alpha = Math.round(Math.min(1, opacity + cross.highlight) * 32);
+    if (alpha > 0) crossBuckets[Math.round(tint * 8) * 33 + alpha].push(cross);
+  }
+  // Batch matching ink shades into paths instead of issuing one stroke per +.
+  for (let index = 0; index < crossBuckets.length; index++) {
+    const bucket = crossBuckets[index];
+    if (!bucket.length) continue;
+    gridCtx.strokeStyle = crossStyles[index];
+    gridCtx.beginPath();
+    for (const cross of bucket) {
+      gridCtx.moveTo(cross.x - settings.crossRadius, cross.y);
+      gridCtx.lineTo(cross.x + settings.crossRadius, cross.y);
+      gridCtx.moveTo(cross.x, cross.y - settings.crossRadius);
+      gridCtx.lineTo(cross.x, cross.y + settings.crossRadius);
+    }
+    gridCtx.stroke();
+  }
+
+  for (const dot of dots) {
+    updateHighlight(dot, dt, settings.dotHoverRadius);
+    if (dot.highlight < 0.002) continue;
+    gridCtx.fillStyle = `rgba(${settings.hoverInk.join(',')}, ${dot.highlight})`;
+    gridCtx.beginPath();
+    gridCtx.arc(dot.x, dot.y, settings.dotRadius, 0, Math.PI * 2);
+    gridCtx.fill();
+  }
+
+  for (const accent of accents) {
+    if (!motion.matches && now > accent.start + settings.duration) {
+      accent.start = now + 4000 + Math.random() * 16000;
+    }
+    if (!motion.matches && now >= accent.start && accent.lastSpin !== accent.start) {
+      const choices = settings.accentColors.filter((color) => color !== accent.color);
+      accent.color = choices[Math.floor(Math.random() * choices.length)];
+      accent.lastSpin = accent.start;
+    }
+    const phase = motion.matches ? 0 : Math.max(0, Math.min(1, (now - accent.start) / settings.duration));
+    // Quintic easing gives the full turn a quiet lead-in and finish,
+    // with a fast sweep through the middle.
+    const eased = phase < 0.5
+      ? 16 * phase ** 5
+      : 1 - (-2 * phase + 2) ** 5 / 2;
+    const turn = eased * Math.PI * 2;
+    const growth = Math.sin(Math.PI * phase) ** 2;
+    const radius = settings.accentRadius * (1 + (settings.accentSpinScale - 1) * growth);
+    gridCtx.lineWidth = 1;
+    const accentInk = darkTheme && accent.color === '40, 39, 36' ? '230, 223, 210' : accent.color;
+    gridCtx.strokeStyle = `rgba(${accentInk}, ${settings.accentOpacity})`;
+    gridCtx.beginPath();
+    line(accent.x, accent.y, Math.PI / 4 + turn, radius);
+    line(accent.x, accent.y, -Math.PI / 4 + turn, radius);
+    gridCtx.stroke();
+  }
+  drawTextWash(gridCtx, darkTheme, width, height, canvasTop());
+  drawCircles(now);
+  updateSizePreview(now);
+  if (!motion.matches && !document.hidden) frame = requestAnimationFrame(draw);
+}
+
+function restart() {
+  cancelAnimationFrame(frame);
+  previousTime = undefined;
+  draw(performance.now());
+}
+
+function alignIdentity() {
+  const identity = document.querySelector('.identity');
+  if (!identity) return;
+  const mobileHeader = document.querySelector('.mobile-header');
+  const mobileLayout = matchMedia('(max-width: 800px), (pointer: coarse)').matches;
+  // The global nav keeps one safe-area anchor across mobile views. The home
+  // identity can still snap to the grid without moving the navigation with it.
+  if (mobileLayout && mobileHeader) {
+    const right = parseFloat(getComputedStyle(mobileHeader).paddingRight) || 16;
+    document.documentElement.style.setProperty('--nav-right', `${right}px`);
+  }
+  if (mobileHeader && !mobileHeader.hidden && document.querySelector('main').dataset.view !== 'home') return;
+  identity.style.removeProperty('--grid-top');
+  identity.style.removeProperty('--grid-right');
+  const bounds = identity.getBoundingClientRect();
+  const scrollOffset = getComputedStyle(identity).position === 'fixed' ? 0 : window.scrollY;
+  const snap = (value, origin) => origin + Math.round((value - origin) / settings.spacing) * settings.spacing;
+  const mobile = window.matchMedia('(max-width: 600px)').matches;
+  const gridCenterY = height / 2 + (stickyGridTest ? canvas.getBoundingClientRect().top : 0);
+  const requestedTop = bounds.top + scrollOffset - settings.spacing * (mobile ? 1 : 2);
+  const gridTop = mobile
+    ? gridCenterY + Math.ceil((requestedTop - gridCenterY) / settings.spacing) * settings.spacing
+    : snap(requestedTop, gridCenterY);
+  const homeOffset = window.matchMedia('(max-width: 800px)').matches &&
+    document.querySelector('main').dataset.view === 'home' ? settings.spacing : 0;
+  identity.style.setProperty('--grid-top', `${gridTop + homeOffset}px`);
+  const rightInset = Math.max(mobile ? 16 : 24, width - snap(bounds.right, width / 2));
+  identity.style.setProperty('--grid-right', `${rightInset}px`);
+  if (!mobileLayout) document.documentElement.style.setProperty('--nav-right', identity.style.getPropertyValue('--grid-right'));
+  // Text baselines, rather than font-specific glyph boxes, follow the + rows.
+  let previousBaseline;
+  for (const line of identity.querySelectorAll('h3, p')) {
+    line.style.transform = '';
+    const marker = document.createElement('span');
+    marker.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+    marker.setAttribute('aria-hidden', 'true');
+    line.append(marker);
+    const baseline = marker.getBoundingClientRect().top + scrollOffset;
+    marker.remove();
+    const target = previousBaseline === undefined ? snap(baseline, gridCenterY) : previousBaseline + settings.spacing;
+    line.style.transform = `translateY(${target - baseline}px)`;
+    previousBaseline = target;
+  }
+  const nameBounds = identity.querySelector('h3').getBoundingClientRect();
+  document.documentElement.style.setProperty('--project-back-top',
+    `${nameBounds.top + scrollOffset + nameBounds.height / 2 - 22}px`);
+}
+
+function resize() {
+  const bounds = canvas.getBoundingClientRect();
+  const nextWidth = document.documentElement.clientWidth || window.innerWidth;
+  const nextHeight = bounds.height;
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  // Collapsing Safari's controls changes the visible height without changing
+  // our large-viewport canvas. Keep the animation and grid stable in that case.
+  if (!nextWidth || !nextHeight) return;
+  if (width === nextWidth && height === nextHeight &&
+      canvas.width === Math.round(width * ratio) && canvas.height === Math.round(height * ratio)) return;
+  width = nextWidth;
+  height = nextHeight;
+  canvas.style.width = `${width}px`;
+  alignIdentity();
+  if (ballOptions.snap) retargetCircles(performance.now());
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  accents = [];
+  crosses = [];
+  dots = [];
+  const now = performance.now();
+  // Keep the pattern centered but extend beyond every edge, like an infinite sheet.
+  const halfCols = Math.ceil(width / 2 / settings.spacing) + 1;
+  const halfRows = Math.ceil(height / 2 / settings.spacing) + 1;
+  for (let row = -halfRows; row <= halfRows; row++) {
+    for (let col = -halfCols; col <= halfCols; col++) {
+      const x = width / 2 + col * settings.spacing;
+      const y = height / 2 + row * settings.spacing;
+      dots.push({ x: x + settings.spacing / 2, y: y + settings.spacing / 2 });
+      if (row % settings.accentEvery === 0 && col % settings.accentEvery === 0) {
+        accents.push({
+          x, y,
+          color: settings.accentColors[Math.floor(Math.random() * settings.accentColors.length)],
+          start: now + Math.random() * 20000,
+        });
+      } else {
+        crosses.push({ x, y, period: 1200 + Math.random() * 2000, phase: Math.random() * Math.PI * 2 });
+      }
+    }
+  }
+  restart();
+}
+
+window.addEventListener('resize', () => {
+  const nextWidth = document.documentElement.clientWidth || window.innerWidth;
+  if (width && nextWidth !== width) cancelHold();
+  resize();
+});
+// Safari can update CSS viewport units after the window resize event. Observe
+// the actual canvas box so its backing bitmap never remains at the old ratio.
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(canvas);
+window.visualViewport?.addEventListener('resize', resize);
+window.addEventListener('pageshow', resize);
+let touchStart;
+let touchDragged = false;
+function canCreateBall(target) {
+  if (target.closest('.ball-control-unit, .hairtracker, .metaball-painting')) return false;
+  const control = target.closest('a, button, input, textarea, select, [role="button"]');
+  return !control || (!control.disabled && !control.matches('.ball-control') && control.matches('.theme-switch, .bottom-nav button, .home-link'));
+}
+
+function currentHeldRadius(now) {
+  if (!heldPointer || !ballOptions.variableSize || !variableSizingAvailable()) return defaultRadius(width);
+  return heldPointer.type === 'touch'
+    ? contactRadius(width, height, heldPointer.contactHistory?.read(now))
+    : sizedRadius(width, height, { elapsed: now - heldPointer.start });
+}
+
+function updateSizePreview(now) {
+  updateContactDiagnostics(now);
+  const visible = heldPointer && ballOptions.variableSize && variableSizingAvailable() && !motion.matches;
+  sizePreview.hidden = !visible;
+  if (!visible) return;
+  const point = placePoint(heldPointer.x, heldPointer.clientY === undefined ? heldPointer.y : heldPointer.clientY - canvasTop());
+  const diameter = currentHeldRadius(now) * 2;
+  Object.assign(sizePreview.style, { left: `${point.x}px`, top: `${point.y + canvasTop()}px`, width: `${diameter}px`, height: `${diameter}px` });
+}
+
+let pointerContact;
+function trackContact(held, sample, nativeTouch = true) {
+  const diameter = touchDiameter(sample);
+  if (diameter === undefined || (!nativeTouch && held.nativeTouchGeometry)) return;
+  if (nativeTouch) held.nativeTouchGeometry = true;
+  held.contactHistory ||= new TouchSizeHistory();
+  held.contactHistory.record(diameter, performance.now());
+}
+function cancelHold() {
+  heldPointer = undefined;
+  releasedBall = undefined;
+  sizePreview.hidden = true;
+}
+function canvasTop() { return stickyGridTest ? canvas.getBoundingClientRect().top : 0; }
+function followPointer(event) {
+  if (!event.isPrimary) return;
+  if (event.target.closest('.hairtracker, .metaball-painting')) { pointer.active = false; return; }
+  pointer.x = event.clientX;
+  pointer.y = event.clientY - canvasTop();
+  pointer.active = true;
+}
+function releasePointer() { pointer.active = false; }
+let committedTouch;
+function recentTouchClick(event) {
+  return committedTouch && performance.now() - committedTouch.time < 1000 &&
+    Math.hypot(event.clientX - committedTouch.x, event.clientY - committedTouch.y) < 24;
+}
+// Mouse/pen and touch have separate owners. Safari's Touch objects supply the
+// contact ellipse; compatibility mouse clicks must never place a second ball.
+window.addEventListener('pointerdown', (event) => {
+  if (!event.isPrimary) return;
+  if (event.pointerType === 'touch') {
+    pointerContact = { width: event.width, height: event.height, x: event.clientX, y: event.clientY, time: performance.now() };
+    if (heldPointer?.type === 'touch') trackContact(heldPointer, event, false);
+    return;
+  }
+  if (recentTouchClick(event)) return;
+  releasedBall = undefined;
+  if (event.button === 0 && canCreateBall(event.target)) {
+    heldPointer = { id: event.pointerId, type: event.pointerType, x: event.clientX,
+      y: event.clientY - canvasTop(), start: performance.now() };
+  }
+  followPointer(event);
+});
+window.addEventListener('pointermove', (event) => {
+  if (event.pointerType === 'touch') {
+    if (heldPointer?.type === 'touch') trackContact(heldPointer, event, false);
+    return;
+  }
+  if (heldPointer?.id === event.pointerId && heldPointer.type !== 'touch') {
+    heldPointer.x = event.clientX; heldPointer.y = event.clientY - canvasTop();
+  }
+  followPointer(event);
+});
+window.addEventListener('pointerup', (event) => {
+  if (event.pointerType === 'touch') return;
+  if (heldPointer?.id === event.pointerId && heldPointer.type !== 'touch') {
+    releasedBall = { radius: currentHeldRadius(performance.now()), time: performance.now(), pointerId: event.pointerId };
+    heldPointer = undefined; sizePreview.hidden = true;
+  }
+});
+window.addEventListener('pointercancel', (event) => {
+  if (event.pointerType !== 'touch') { cancelHold(); releasePointer(); }
+});
+const touchScene = (target) => document.querySelector('main').dataset.view === 'home' &&
+  canCreateBall(target) && !target.closest('a, button, input, textarea, select, [role="button"], .identity-controls');
+window.addEventListener('touchstart', (event) => {
+  if (event.touches.length !== 1) { touchDragged = true; cancelHold(); return; }
+  const touch = event.touches[0];
+  touchStart = { x: touch.clientX, y: touch.clientY }; touchDragged = false;
+  if (!touchScene(event.target)) return;
+  heldPointer = { id: touch.identifier, type: 'touch', x: touch.clientX,
+    y: touch.clientY - canvasTop(), clientY: touch.clientY, start: performance.now() };
+  trackContact(heldPointer, touch);
+  if (!heldPointer.nativeTouchGeometry && pointerContact && performance.now() - pointerContact.time < 100 &&
+      Math.hypot(pointerContact.x - touch.clientX, pointerContact.y - touch.clientY) < 16) {
+    trackContact(heldPointer, pointerContact, false);
+  }
+  pointer.x = heldPointer.x; pointer.y = heldPointer.y; pointer.active = true;
+  if (ballOptions.variableSize && event.cancelable) event.preventDefault();
+}, { passive: false, capture: true });
+window.addEventListener('touchmove', (event) => {
+  if (event.touches.length !== 1) { touchDragged = true; cancelHold(); return; }
+  const touch = event.touches[0];
+  if (touchStart && Math.hypot(touch.clientX - touchStart.x, touch.clientY - touchStart.y) > 12) {
+    touchDragged = true; cancelHold();
+  }
+  if (heldPointer?.type === 'touch' && heldPointer.id === touch.identifier) {
+    trackContact(heldPointer, touch);
+    pointer.x = touch.clientX; pointer.y = touch.clientY - canvasTop();
+    if (ballOptions.variableSize && event.cancelable) event.preventDefault();
+  }
+}, { passive: false, capture: true });
+window.addEventListener('touchend', (event) => {
+  const held = heldPointer;
+  const touch = Array.from(event.changedTouches).find((touch) => touch.identifier === held?.id);
+  if (held?.type === 'touch' && touch) {
+    const radius = currentHeldRadius(performance.now());
+    heldPointer = undefined; sizePreview.hidden = true;
+    if (!touchDragged) {
+      addCircle(held.x, held.clientY - canvasTop(), radius);
+      spinAccent(touch.clientX, touch.clientY - canvasTop());
+      committedTouch = { time: performance.now(), x: touch.clientX, y: touch.clientY };
+      if (ballOptions.variableSize && event.cancelable) event.preventDefault();
+    }
+  } else if (touchDragged && event.changedTouches.length) {
+    const ended = event.changedTouches[0];
+    committedTouch = { time: performance.now(), x: ended.clientX, y: ended.clientY };
+  }
+  if (!event.touches.length) { touchStart = undefined; releasePointer(); }
+}, { passive: false, capture: true });
+window.addEventListener('touchcancel', () => { touchDragged = true; touchStart = undefined; cancelHold(); releasePointer(); }, { passive: true, capture: true });
+document.documentElement.addEventListener('pointerleave', (event) => {
+  if (heldPointer?.type !== 'touch') { releasePointer(); cancelHold(); }
+});
+window.addEventListener('blur', () => { releasePointer(); cancelHold(); });
+window.addEventListener('contextmenu', (event) => {
+  if (heldPointer && ballOptions.variableSize && canCreateBall(event.target)) event.preventDefault();
+});
+document.addEventListener('click', (event) => {
+  // Safari can label a touch-generated click as mouse input or omit the type.
+  // Match the handled gesture by time/location, without consuming the guard.
+  if (recentTouchClick(event)) return;
+  if (touchDragged && event.pointerType === 'touch') return;
+  if (motion.matches) return;
+  const control = event.target.closest('a, button, input, textarea, select, [role="button"]');
+  if (!canCreateBall(event.target)) return;
+  const bounds = control?.getBoundingClientRect();
+  const x = event.detail === 0 && bounds ? bounds.left + bounds.width / 2 : event.clientX;
+  const y = event.detail === 0 && bounds ? bounds.top + bounds.height / 2 : event.clientY;
+  const recentRelease = releasedBall && performance.now() - releasedBall.time < 1000 &&
+    (event.pointerId === undefined || event.pointerId === releasedBall.pointerId);
+  addCircle(x, y - canvasTop(), recentRelease ? releasedBall.radius : defaultRadius(width));
+  releasedBall = undefined;
+  if (control) return;
+  spinAccent(event.clientX, event.clientY - canvasTop());
+});
+motion.addEventListener('change', restart);
+document.addEventListener('visibilitychange', () => { cancelHold(); releasePointer(); restart(); });
+resize();
+document.fonts.ready.then(alignIdentity);
+document.addEventListener('portfolio-view-change', () => { cancelHold(); alignIdentity(); });
+document.addEventListener('portfolio-typography-change', alignIdentity);
+document.documentElement.dataset.holdToGrow = String(ballOptions.variableSize);
+document.addEventListener('portfolio-ball-options-change', (event) => {
+  document.documentElement.dataset.holdToGrow = String(ballOptions.variableSize);
+  cancelHold();
+  if (event.detail.key === 'snap') retargetCircles(performance.now());
+  if (event.detail.key === 'overlay') {
+    const now = performance.now();
+    liquidTransition = { from: liquidity(now), to: ballOptions.overlay ? 0 : 1, start: now };
+    // Refresh once per group so separate blobs don't repeat the same jiggle.
+    for (const group of new Set(circles.map((circle) => circle.group))) group.rippleProfile = rippleProfile();
+    // Give the gloop time to finish before a timed group starts shrinking.
+    for (const circle of circles) {
+      circle.group.shrinkAt = Math.max(circle.group.shrinkAt,
+        now + Math.max(settings.liquidTransitionDuration, settings.liquidRippleDelay + settings.liquidRippleDuration * 1.1) + settings.circleHold);
+    }
+  }
+  if (event.detail.key === 'countLimited' || event.detail.key === 'ballLimit') {
+    const now = performance.now();
+    if (ballOptions.countLimited) enforceBallLimit(now);
+    else if (event.detail.key === 'countLimited') for (const circle of circles) {
+      circle.group = { shrinkAt: Math.max(now, circle.start + settings.circleDuration) + settings.circleHold };
+    }
+  }
+  restart();
+});
+
+
+// Temporary on-device readout: synthetic touch tests cannot reproduce every
+// contact-geometry/gesture behavior of a physical iPhone.
+function updateContactDiagnostics(now = performance.now(), force = false) {
+  if (!contactDiagnostics || (!force && now - diagnosticTime < 90)) return;
+  diagnosticTime = now;
+  const visible = ballOptions.variableSize && document.querySelector('main').dataset.view === 'home';
+  contactDiagnostics.hidden = !visible;
+  if (!visible) return;
+  const diameter = heldPointer?.contactHistory?.read(now);
+  if (diameter !== undefined) contactReadings.used = `${diameter.toFixed(1)}px`;
+  const last = circles.at(-1);
+  const text = `touch size · temporary readings\nevent: ${contactReadings.event}\ntouch ellipse: ${contactReadings.touch}\npointer ellipse: ${contactReadings.pointer}\nused diameter: ${contactReadings.used}\npress: ${heldPointer ? 'active · radius ' + currentHeldRadius(now).toFixed(1) + 'px' : 'not active'}\nballs: ${circles.length} · last radius: ${last ? last.radius.toFixed(1) + 'px' : '—'}`;
+  if (contactDiagnostics.textContent !== text) contactDiagnostics.textContent = text;
+}
+// Keep the diagnostic panel dormant while mobile sizing is disabled.
+if (mobileRendering.matches && variableSizingAvailable()) {
+  contactDiagnostics = document.createElement('div');
+  contactDiagnostics.className = 'contact-diagnostics';
+  contactDiagnostics.setAttribute('aria-hidden', 'true');
+  document.body.append(contactDiagnostics);
+  for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel']) {
+    window.addEventListener(type, (event) => {
+      contactReadings.event = event.type;
+      if (event.touches) {
+        const touch = event.touches[0] || event.changedTouches[0];
+        if (touch) contactReadings.touch = `${Number(touch.radiusX * 2).toFixed(1)} × ${Number(touch.radiusY * 2).toFixed(1)}px`;
+      } else if (event.pointerType === 'touch') contactReadings.pointer = `${Number(event.width).toFixed(1)} × ${Number(event.height).toFixed(1)}px`;
+      queueMicrotask(() => updateContactDiagnostics(performance.now(), true));
+    }, { passive: true, capture: true });
+  }
+  updateContactDiagnostics(performance.now(), true);
+}

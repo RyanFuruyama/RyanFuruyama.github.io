@@ -1,0 +1,25 @@
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('/public/fonts/ibm-plex-mono-300.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Fraunces';
+  src: url('/public/fonts/fraunces-400.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('/public/fonts/ibm-plex-mono-400.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root { --font-display: 'Fraunces', Georgia, serif; --font-mono: 'IBM Plex Mono', monospace; }
