@@ -203,6 +203,7 @@ let busy = false;
 let scrollTotal = 0;
 let lastScroll = 0;
 let lockedUntil = 0;
+let navigationScrollDirection = 0;
 let indexScroll = 0;
 let transitionScroll;
 const viewStorageKey = 'portfolio-view';
@@ -659,7 +660,14 @@ document.querySelector('.project-back').addEventListener('click', () => goBack(t
 
 function scrollIntent(delta) {
   const now = performance.now();
-  if (busy || now < lockedUntil) return;
+  if (busy) return;
+  if (now < lockedUntil) {
+    // Reject the old gesture's momentum, but accept an intentional reversal.
+    if (!['home', 'work'].includes(view) || !navigationScrollDirection ||
+        Math.sign(delta) === navigationScrollDirection) return;
+    lockedUntil = 0;
+    scrollTotal = 0;
+  }
   // There is no page above home: upward input must never create resistance motion.
   if (view === 'home' && delta <= 0) {
     scrollTotal = 0;
@@ -668,8 +676,9 @@ function scrollIntent(delta) {
   if (now - lastScroll > 220 || Math.sign(delta) !== Math.sign(scrollTotal)) scrollTotal = 0;
   lastScroll = now;
   scrollTotal += delta;
-  const threshold = view === 'home' ? 90 : 180;
+  const threshold = view === 'home' || view === 'work' ? 90 : 180;
   if (Math.abs(scrollTotal) < threshold) return;
+  navigationScrollDirection = Math.sign(scrollTotal);
   if (view === 'home' && scrollTotal > 0) showWork();
   else if (view !== 'home' && scrollTotal < 0) goBack();
   scrollTotal = 0;
