@@ -561,7 +561,9 @@ function alignIdentity() {
   const homeOffset = window.matchMedia('(max-width: 800px)').matches &&
     document.querySelector('main').dataset.view === 'home' ? settings.spacing : 0;
   identity.style.setProperty('--grid-top', `${gridTop + homeOffset}px`);
-  const rightInset = Math.max(mobile ? 16 : 24, width - snap(bounds.right, width / 2));
+  const rightInset = mobileLayout
+    ? parseFloat(getComputedStyle(mobileHeader).paddingRight) || 16
+    : Math.max(24, width - snap(bounds.right, width / 2));
   identity.style.setProperty('--grid-right', `${rightInset}px`);
   if (!mobileLayout) document.documentElement.style.setProperty('--nav-right', identity.style.getPropertyValue('--grid-right'));
   // Text baselines, rather than font-specific glyph boxes, follow the + rows.

@@ -1,6 +1,7 @@
 :root {
   color-scheme: light;
-  background: #f7ece2;
+  --page-background: #f7ece2;
+  background: var(--page-background);
   color: #282724;
   font-family: var(--font-mono);
   --letter-gold: #a47827;
@@ -12,7 +13,8 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  background: #202320;
+  --page-background: #202320;
+  background: var(--page-background);
   color: #e6dfd2;
   --letter-gold: #d2ac60;
   --letter-green: #a2b887;
@@ -23,7 +25,7 @@
 
 * { box-sizing: border-box; }
 html { overscroll-behavior: none; }
-body { margin: 0; min-height: 100svh; overscroll-behavior: none; }
+body { background-color: var(--page-background); margin: 0; min-height: 100svh; overscroll-behavior: none; }
 #graph-paper { position: fixed; top: 0; left: 0; width: 100vw; height: 100%; height: 100lvh; pointer-events: none; }
 main { position: relative; min-height: 100svh; min-height: 100dvh; touch-action: pinch-zoom; }
 
@@ -307,7 +309,7 @@ main:not([data-view='home']) { touch-action: pan-y pinch-zoom; }
   font: 400 14px/24px var(--font-mono);
   border-radius: 999px;
   background: #fff;
-  opacity: .6;
+  opacity: .75;
   mix-blend-mode: screen;
   mix-blend-mode: plus-lighter;
   pointer-events: none;
@@ -487,7 +489,7 @@ main:not([data-view='home']) { touch-action: pan-y pinch-zoom; }
 
 @media (max-width: 800px), (pointer: coarse) {
   .bottom-nav, .nav-backdrop { bottom: env(safe-area-inset-bottom, 0px); }
-  .nav-backdrop { opacity: .85; }
+  .nav-backdrop { opacity: .75; }
 }
 
 @media (max-width: 800px), (pointer: coarse) {
