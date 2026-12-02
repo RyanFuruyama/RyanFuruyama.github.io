@@ -309,7 +309,7 @@ main:not([data-view='home']) { touch-action: pan-y pinch-zoom; }
   font: 400 14px/24px var(--font-mono);
   border-radius: 999px;
   background: #fff;
-  opacity: .75;
+  opacity: .6;
   mix-blend-mode: screen;
   mix-blend-mode: plus-lighter;
   pointer-events: none;
@@ -489,7 +489,7 @@ main:not([data-view='home']) { touch-action: pan-y pinch-zoom; }
 
 @media (max-width: 800px), (pointer: coarse) {
   .bottom-nav, .nav-backdrop { bottom: env(safe-area-inset-bottom, 0px); }
-  .nav-backdrop { opacity: .75; }
+  .nav-backdrop { opacity: .85; }
 }
 
 @media (max-width: 800px), (pointer: coarse) {
