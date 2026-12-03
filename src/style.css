@@ -171,17 +171,17 @@ main:not([data-view='home']) .ball-controls .control-tooltip { visibility: hidde
   white-space: nowrap;
   padding: 0;
   background: none;
-  color: inherit;
+  color: var(--text-secondary);
   font: 400 12px/24px var(--font-mono);
   opacity: 0;
   pointer-events: none;
   transition: opacity 150ms ease, transform 150ms ease;
 }
 .ball-control:focus-visible .control-tooltip,
-.identity-controls > .theme-switch:focus-visible .control-tooltip { opacity: .55; transform: translateY(0); }
+.identity-controls > .theme-switch:focus-visible .control-tooltip { opacity: 1; transform: translateY(0); }
 @media (hover: hover) {
   .ball-control-unit:hover .control-tooltip,
-  .identity-controls > .theme-switch:hover .control-tooltip { opacity: .55; transform: translateY(0); }
+  .identity-controls > .theme-switch:hover .control-tooltip { opacity: 1; transform: translateY(0); }
 }
 main:not([data-view='home']) .identity-controls > .theme-switch .control-tooltip { bottom: auto; top: calc(100% - var(--tooltip-inset)); }
 .ball-control:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; border-radius: 4px; }

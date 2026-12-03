@@ -11,7 +11,7 @@ const icons = {
 };
 const controls = [
   { key: 'variableSize', icons: ['circle', 'sizes'], labels: ['fixed size', 'hold to grow'], title: 'variable ball size' },
-  { key: 'countLimited', icons: ['clock', 'clock'], labels: ['auto disappear', 'ball limit'], title: 'limit the number of balls instead of automatically removing them' },
+  { key: 'countLimited', icons: ['clock', 'clock'], labels: ['timer', '# limit'], title: 'limit the number of balls instead of automatically removing them' },
   { key: 'overlay', icons: ['liquid', 'overlap'], labels: ['liquid', 'overlap'], title: 'overlap mode' },
   { key: 'snap', icons: ['free', 'grid'], labels: ['free placement', 'snap to ×'], title: 'snap ball centers to the darker × marks' },
 ];
@@ -169,7 +169,6 @@ for (const control of controls) {
       if (enabled && touchSizing.matches) label = 'touch size';
       button.setAttribute('aria-label', touchSizing.matches ? 'use touch area for ball size' : control.title);
     }
-    if (control.key === 'countLimited' && enabled) label = `${ballOptions.ballLimit} balls`;
     button.setAttribute('aria-checked', String(enabled));
     tooltip.textContent = label;
     icon.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${icons[control.icons[Number(enabled)]]}</svg>`;
