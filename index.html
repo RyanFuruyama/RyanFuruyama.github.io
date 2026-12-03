@@ -8,7 +8,7 @@
     <title>Ryan Furuyama — portfolio</title>
     <link rel="preload" href="/public/fonts/ibm-plex-mono-400.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="/src/fonts.css?v=1" />
-    <link rel="stylesheet" href="/src/style.css?v=129" />
+    <link rel="stylesheet" href="/src/style.css?v=141" />
   </head>
   <body>
     <canvas id="graph-paper" aria-hidden="true"></canvas>
@@ -39,10 +39,12 @@
       </header>
       <section class="work-stage" aria-label="selected work" hidden>
         <div class="work-index">
-          <h2 class="section-label" tabindex="-1">selected work</h2>
+          <h2 class="section-label body-large" tabindex="-1">selected work</h2>
+          <p class="work-intro body-small">Over the last <span data-career-start="2014">12 years</span>, I’ve worked in AI, marketplaces, content subscriptions, B2B, B2C, and more. I’ve hired and managed and been in leadership, but always been a full-time IC as well. Here’s some of what I made.</p>
           <div class="work-grid"></div>
           <section class="work-assets" aria-labelledby="work-assets-heading">
-            <h2 class="section-label" id="work-assets-heading">bits</h2>
+            <h2 class="section-label body-large" id="work-assets-heading">bits</h2>
+            <p class="bits-hint body-small"><span class="bits-click-hint">click</span><span class="bits-touch-hint">touch</span> them</p>
             <div class="work-assets-grid"></div>
           </section>
         </div>
@@ -52,6 +54,7 @@
         </div>
         <article class="project-view" hidden>
           <div class="project-hero" aria-hidden="true"></div>
+          <p class="project-hero-caption" hidden></p>
           <h2 class="project-title" tabindex="-1"></h2>
           <div class="project-content"></div>
         </article>
@@ -96,13 +99,13 @@
       <!-- <button type="button" class="play-nav">play</button> -->
       <button type="button" class="about-nav">about</button>
     </nav>
-    <script type="module" src="/src/text-wash.js?v=2"></script>
-    <script type="module" src="/src/site-typography.js?v=7"></script>
-    <script type="module" src="/src/theme.js?v=6"></script>
-    <script type="module" src="/src/grid.js?v=101"></script>
-    <script type="module" src="/src/ball-controls.js?v=17"></script>
-    <script type="module" src="/src/identity.js?v=5"></script>
+    <script type="module" src="/src/text-wash.js?v=7"></script>
+    <script type="module" src="/src/site-typography.js?v=9"></script>
+    <script type="module" src="/src/theme.js?v=7"></script>
+    <script type="module" src="/src/grid.js?v=103"></script>
+    <script type="module" src="/src/ball-controls.js?v=19"></script>
+    <script type="module" src="/src/identity.js?v=7"></script>
     <script type="module" src="/src/resume-share.js?v=2"></script>
-    <script type="module" src="/src/work.js?v=128"></script>
+    <script type="module" src="/src/work.js?v=149"></script>
   </body>
 </html>

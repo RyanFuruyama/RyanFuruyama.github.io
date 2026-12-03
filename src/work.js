@@ -6,10 +6,10 @@ import { createBitCard } from './bit-card.js?v=29';
 import { scheduleFrame } from './schedule.js?v=1';
 import { createHairTracker } from './hairtracker.js?v=6';
 import { workAssets } from './work-assets.js?v=25';
-import { caseStudies } from './project-content.js?v=16';
+import { caseStudies } from './project-content.js?v=31';
 
 const projects = [
-  { id: 'supio', title: 'coming soon: Supio', image: 'supio', video: 'supio-prototype', width: 3218, height: 1914, fit: 'contain', background: '#fff', alt: 'Supio legal workspace with an AI chat and case navigation' },
+  { id: 'supio', title: 'Supio', video: 'supio-prototype', poster: '/public/work/supio-prototype-poster.png', width: 1600, height: 944, fit: 'contain', background: '#fff', alt: 'Supio prototype walkthrough exploring navigation and workspace panels', heroCaption: 'Design iteration for IA and product redesign to launch Supio agent.' },
   { id: 'splice', title: 'Splice AI assistant', image: 'splice', header: { image: 'splice-studio-one', width: 3002, height: 1862, widths: [640, 1200, 1800, 3002], fit: 'contain', background: 'transparent', alt: 'Splice Search with Sound in Studio One, with an audio sample dragged into the Splice side panel' }, width: 1084, height: 1740, widths: [480, 800, 1084], fit: 'contain', background: 'transparent', alt: 'An audio sample being dragged into Splice search with sound' },
   { id: 'output', title: 'Output Arcade', image: 'output-interface', width: 1900, height: 1786, widths: [640, 1200, 1800], fit: 'contain', background: 'transparent', header: { image: 'output-legacy-header', width: 1243, height: 1199, widths: [640, 1200, 1243], fit: 'cover', background: 'transparent', alt: 'Output Arcade Field of Sounds instrument artwork' }, alt: 'Output Arcade browser behind a pastel Drip instrument interface' },
   { id: 'astra', title: 'unreleased synth', image: 'unreleased-synth', width: 3642, height: 1454, fit: 'contain', background: '#000', alt: 'Unreleased Astra Play synthesizer interface with envelope, FM, and filter controls' },
@@ -38,6 +38,8 @@ function projectMedia(project, expanded = false, startAt = 0, small = !expanded 
 function syncVideos() { media.sync(); }
 
 function setProjectMedia(project, startAt = 0) {
+  heroCaption.textContent = project.heroCaption || '';
+  heroCaption.hidden = !project.heroCaption;
   hairToy?.stop();
   paintingToy?.stop();
   media.release(hero);
@@ -83,6 +85,7 @@ const playIndex = document.querySelector('.play-index');
 const playGrid = document.querySelector('.play-grid');
 const article = document.querySelector('.project-view');
 const hero = document.querySelector('.project-hero');
+const heroCaption = document.querySelector('.project-hero-caption');
 const title = document.querySelector('.project-title');
 const nav = document.querySelector('.work-nav');
 const aboutNav = document.querySelector('.about-nav');

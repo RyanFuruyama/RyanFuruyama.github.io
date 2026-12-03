@@ -8,8 +8,8 @@ const targets = {
   h4: 'h4',
   'body-large': '.body-large, .case-section .case-headline',
   'body-med': 'p, .body-med, .about-copy, .case-section p, .resume-role p',
-  'body-small': '.body-small, .section-label, .work-caption, .identity-copy p, .resume-role .resume-job-title, .resume-role .resume-dates, .case-section .case-meta, button, select, input, summary, label',
-  caption: 'figcaption, .case-gallery figcaption, .work-detail, .control-tooltip, .hair-hint, .hair-clippings, .hair-rate',
+  'body-small': '.body-small, .section-label:not(.body-large), .work-caption, .identity-copy p, .resume-role .resume-job-title, .resume-role .resume-dates, .case-section .case-meta, button, select, input, summary, label',
+  caption: 'figcaption, .case-gallery figcaption, .project-hero-caption, .work-detail, .control-tooltip, .hair-hint, .hair-clippings, .hair-rate',
 };
 const sheet = document.createElement('style'); sheet.id = 'site-typography'; document.head.append(sheet);
 function update() {

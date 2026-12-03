@@ -1,6 +1,119 @@
 export const caseStudies = {
   "supio": {
-    "blocks": [{ "type": "paragraph", "text": "coming soon" }]
+    "blocks": [
+      {
+        "type": "heading",
+        "text": "overview"
+      },
+      {
+        "type": "paragraph",
+        "text": "Supio is an AI workspace for personal injury law firms. It helps legal teams make sense of case files, build timelines, draft documents, and manage the work that moves a case forward."
+      },
+      {
+        "type": "paragraph",
+        "text": "I was a staff product designer and later managed the design team. I worked across the product, from how people found and organized case information to how they worked with AI, and helped build the front end we shipped."
+      },
+      {
+        "type": "heading",
+        "text": "whats (not) shown here"
+      },
+      {
+        "type": "paragraph",
+        "text": "New legal AI products enter the market all the time. Supio shares very little of its current interface publicly and shows the product mainly through in-person sales and trials. I'm showing very little of the product here for that reason."
+      },
+      {
+        "type": "paragraph",
+        "text": "The demo above is a prototype I made while we were rebuilding navigation. I was exploring how panels could keep case details close at hand while still leaving enough room to work."
+      },
+      {
+        "type": "heading",
+        "text": "workflow transformation"
+      },
+      {
+        "type": "paragraph",
+        "text": "When I joined Supio, I was using AI to build one off design tools, but still primarily in Figma. A few months in, we switched to prototyping on local builds of the repo and putting up our own PRs."
+      },
+      {
+        "type": "paragraph",
+        "text": "Since then I design entirely from the command line. This lets me carry a feature from the first design decisions through implementation. At its core not much has changed. I used to make a series of technical drawings to pass instructions to an engineer. Now I pass directions directly to a coding agent with natural language."
+      },
+      {
+        "type": "paragraph",
+        "text": "The key is to give the same clarity, direction, and specificity. To do the thinking and make the decisions first, then pass detailed spec to your coding agent. And the payoff to this workflow transition is, my process has become much much faster, and I never have to deal with the shipped work not matching my design file."
+      },
+      {
+        "type": "heading",
+        "text": "projects"
+      },
+      {
+        "type": "paragraph",
+        "text": "Over the course of a year, I worked on AI context window and token limit management, live transcription, global information architecture, file management, the homepage feed, and automated organization for chat history."
+      },
+      {
+        "type": "paragraph",
+        "text": "I also worked on a user-facing event log that provided a comprehensive work history per case, a communications suite that brought fax, email, SMS, and calls together for people and agents, and a new design system."
+      },
+      {
+        "type": "heading",
+        "text": "from chat to an agentic workspace"
+      },
+      {
+        "type": "paragraph",
+        "text": "In spring 2026, we decided to rebuild Supio as an agentic system. AI chat had lived inside individual cases, even for firms managing thousands at a time. As models could handle larger context windows, we saw a chance to let people ask questions across several cases or across the entire firm."
+      },
+      {
+        "type": "paragraph",
+        "text": "Moving chat to the firm level meant rethinking where people started and how they moved between the firm, a case, and the work in front of them. What started as a project to move chat and make a new firm-level homebase quickly escalated into a full product rebuild."
+      },
+      {
+        "type": "paragraph",
+        "text": "The design team built much of the new front end directly in the repo. With guidance from Joe, the senior engineer who led front-end development, we replaced Ant Design wholesale with a new system based on shadcn/ui better suited to building with agents."
+      },
+      {
+        "type": "paragraph",
+        "text": "The full redesign also gave us designers a chance to kill everything we’d hated about the old experience. We killed every duplicate user flow, solved an awkward chat entry point dilemma, minimized and simplified the homescreen to focus on the agent interaction, and much more. We actually went too far! We cut the secondary and tertiary homepage flows I’d mocked in my prototypes, and I spent a good month redeveloping them so users who came to the product needing help directing their time had hooks for that."
+      },
+      {
+        "type": "paragraph",
+        "text": "Even so, the updated design had a massive impact on every important metric we cared about, breaking even our most optimistic projections. The feedback from our users was equally positive. Easily the most impactful product launch I’ve been a part of in my career."
+      },
+      {
+        "type": "image",
+        "width": 2958,
+        "height": 1736,
+        "variants": [{ "src": "/public/work/supio-earlier-workspace-redacted.png", "width": 2958 }],
+        "alt": "Earlier Supio case overview with the AI assistant embedded above case information",
+        "caption": "[redacted] the earlier workspace, built around a single case. I fixed the two \"Case info\" titles twice and someone kept reverting it! The redesign gave us a chance to level up our design polish."
+      },
+      {
+        "type": "image",
+        "image": "supio",
+        "width": 3218,
+        "height": 1914,
+        "alt": "Revised Supio workspace with firm navigation, a central AI composer, and case details on the right",
+        "caption": "the revised workspace, with firm-level chat and case details alongside it. We centered the interface and experience around the agent interaction entry point, and created a side panel file system for diving into individual cases, making it easy to drag any particular page or artifact into chat for context."
+      },
+      {
+        "type": "heading",
+        "text": "closing"
+      },
+      {
+        "type": "paragraph",
+        "text": "I used to design the experience, then work with engineers to figure out what would make it possible. Feasibility reviews often sent us back to revise designs, sometimes making it better, sometimes worse."
+      },
+      {
+        "type": "paragraph",
+        "text": "These days, with more PRs than ever in the review queue, designers and PMs must make better use of engineers’ time. We must thoroughly plan the build strategy as part of our initial product thinking."
+      },
+      {
+        "type": "paragraph",
+        "text": "I do that work now before a coding agent starts building. I spend as much time designing how a feature will work as I do designing the interface that guides people through it. The new normal for kicking off a project is asking my agent “read this part of the code and explain to me how it currently works.”"
+      },
+      {
+        "type": "paragraph",
+        "text": "And it’s been fun. It’s fun to think, it’s fun to build, and it’s fun to learn."
+      }
+    ]
   },
   "splice": {
     "source": "archive/legacy-site/pages/work_splice_daw_integration/original.html",

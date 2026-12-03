@@ -4,15 +4,15 @@ const icons = {
   circle: '<circle cx="12" cy="12" r="9" />',
   sizes: '<circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="1" />',
   clock: '<circle cx="12" cy="12" r="9" /><path d="M12 6v6l4 2" />',
-  gradient: '<circle cx="12" cy="12" r="9" /><path d="M7 5v14m3-16v18m3-18v18m3-17v16m3-13v10" opacity=".45" />',
-  overlay: '<circle cx="9" cy="12" r="7" /><circle cx="15" cy="12" r="7" fill="currentColor" fill-opacity=".2" />',
+  liquid: '<path d="M6 5.5c2.1 0 2.7 1.4 4.2 1.4 1.4 0 2.6-1.4 5.3-1.4a7.5 7.5 0 1 1-6.8 10.7c-.7-1.4-1.4-1.7-2.7-1.7a4.5 4.5 0 0 1 0-9Z" /><path d="M4 8v4m3-4.5v5m3-4v6m3-7v11m3-11v11m3-10v9" opacity=".45" />',
+  overlap: '<circle cx="9" cy="12" r="7" /><circle cx="15" cy="12" r="7" fill="currentColor" fill-opacity=".2" />',
   free: '<circle cx="12" cy="12" r="3" /><path d="M12 2v4m0 12v4M2 12h4m12 0h4" />',
   grid: '<path d="M5 2v6M2 5h6m11-3v6m-3-3h6M5 16v6m-3-3h6m11-3v6m-3-3h6" /><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />',
 };
 const controls = [
   { key: 'variableSize', icons: ['circle', 'sizes'], labels: ['fixed size', 'hold to grow'], title: 'variable ball size' },
   { key: 'countLimited', icons: ['clock', 'clock'], labels: ['auto disappear', 'ball limit'], title: 'limit the number of balls instead of automatically removing them' },
-  { key: 'overlay', icons: ['gradient', 'overlay'], labels: ['gradient', 'overlay'], title: 'clean translucent color instead of the original color blend' },
+  { key: 'overlay', icons: ['liquid', 'overlap'], labels: ['liquid', 'overlap'], title: 'overlap mode' },
   { key: 'snap', icons: ['free', 'grid'], labels: ['free placement', 'snap to ×'], title: 'snap ball centers to the darker × marks' },
 ];
 
@@ -118,7 +118,28 @@ function makeCountDial(unit, icon) {
 }
 
 const touchSizing = matchMedia('(max-width: 800px), (pointer: coarse)');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const container = document.querySelector('.ball-controls');
+let activeTooltip;
+
+function hideMobileTooltip() {
+  activeTooltip?.cancel();
+  activeTooltip = undefined;
+}
+
+function flashMobileTooltip(tooltip) {
+  hideMobileTooltip();
+  if (!touchSizing.matches || container.closest('main').dataset.view !== 'home') return;
+  activeTooltip = tooltip.animate([
+    { opacity: 1 },
+    { opacity: 1, offset: .65, easing: reducedMotion.matches ? 'steps(1, end)' : 'ease-out' },
+    { opacity: 0 },
+  ], { duration: 1300 });
+}
+
+document.addEventListener('portfolio-view-change', hideMobileTooltip);
+touchSizing.addEventListener('change', hideMobileTooltip);
+
 for (const control of controls) {
   const unit = document.createElement('div');
   unit.className = 'ball-control-unit';
@@ -133,6 +154,7 @@ for (const control of controls) {
   button.setAttribute('aria-label', control.title);
   button.setAttribute('role', 'switch');
   button.innerHTML = '<span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="control-tooltip" aria-hidden="true"></span>';
+  const tooltip = button.querySelector('.control-tooltip');
   function update() {
     if (control.key === 'variableSize') {
       unit.hidden = !variableSizingAvailable();
@@ -149,10 +171,13 @@ for (const control of controls) {
     }
     if (control.key === 'countLimited' && enabled) label = `${ballOptions.ballLimit} balls`;
     button.setAttribute('aria-checked', String(enabled));
-    button.querySelector('.control-tooltip').textContent = label;
+    tooltip.textContent = label;
     icon.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${icons[control.icons[Number(enabled)]]}</svg>`;
   }
-  button.addEventListener('click', () => setBallOption(control.key, !ballOptions[control.key]));
+  button.addEventListener('click', () => {
+    setBallOption(control.key, !ballOptions[control.key]);
+    flashMobileTooltip(tooltip);
+  });
   icon.addEventListener('click', () => button.click());
   document.addEventListener('portfolio-ball-options-change', update);
   if (control.key === 'variableSize') touchSizing.addEventListener('change', update);
