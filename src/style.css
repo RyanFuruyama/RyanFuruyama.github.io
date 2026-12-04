@@ -449,6 +449,7 @@ main:not([data-view='home']) { touch-action: pan-y pinch-zoom; }
   .identity { position: absolute; }
   .work-stage { position: relative; inset: auto; min-height: 100lvh; overflow: visible; overscroll-behavior: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   .work-stage.page-snapshot { position: fixed; inset: 0; height: 100dvh; min-height: 0; overflow: hidden; }
+  .sticky-grid-test .work-stage.page-snapshot { position: absolute; top: var(--snapshot-document-top, 0px); bottom: auto; }
 }
 
 .project-hero[data-project='astra'] { height: auto; min-height: 0; aspect-ratio: 3642 / 1454; border-radius: 8px; }
@@ -456,6 +457,12 @@ main:not([data-view='home']) { touch-action: pan-y pinch-zoom; }
 .home-link { color: inherit; text-decoration: none; cursor: pointer; }
 .home-link:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; border-radius: 2px; }
 .case-copy-panel { padding: 24px; margin-bottom: 64px; }
+.project-footer { padding-inline: 24px; }
+.project-more-work {
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+.project-more-work:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; }
 .case-copy-panel .project-title { margin: 0 0 24px; }
 .case-copy-panel .project-title:last-child { margin-bottom: 0; }
 .case-copy-panel .case-section { margin-bottom: 40px; }
@@ -465,6 +472,7 @@ main:not([data-view='home']) { touch-action: pan-y pinch-zoom; }
 .case-gallery figcaption { padding: 8px 12px; }
 @media (max-width: 600px) {
   .case-copy-panel { padding: 16px; margin-bottom: 40px; }
+  .project-footer { padding-inline: 16px; }
 }
 
 .project-hero[data-project='output'] img { object-position: center 40%; }
@@ -684,6 +692,15 @@ html { width: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .sticky-grid-layer canvas { display: block; width: 100%; height: 100%; }
 .sticky-grid-test #graph-paper { position: absolute; top: -60px; bottom: auto; left: 0; width: 100%; height: calc(100% + 120px); }
 .sticky-grid-test main { z-index: 2; }
+.sticky-grid-test body { background-color: transparent; }
+.sticky-grid-test .nav-backdrop {
+  mix-blend-mode: screen;
+  mix-blend-mode: plus-lighter;
+}
+:root.sticky-grid-test[data-theme='dark'] .nav-backdrop {
+  mix-blend-mode: multiply;
+  mix-blend-mode: plus-darker;
+}
 
 /* Two little games, sharing the portfolio's liquid color field. */
 .project-hero[data-project='metaball-painting'] { height: auto; min-height: 0; overflow: visible; border-radius: 24px; background: transparent; }
@@ -795,21 +812,4 @@ html { width: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     opacity: 0;
     transition: none;
   }
-}
-
-/* Give Safari's edge-color sampler a live painted surface on theme changes.
-   One pixel avoids covering the animated background with an opaque header. */
-@media (max-width: 800px), (pointer: coarse) {
-  body::before {
-    content: '';
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 1px;
-    z-index: 1;
-    pointer-events: none;
-    background-color: #f7ece2;
-  }
-  :root[data-theme='dark'] body::before { background-color: #202320; }
 }

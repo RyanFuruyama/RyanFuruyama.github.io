@@ -9,7 +9,7 @@
     <link rel="icon" type="image/svg+xml" href="/public/favicon.svg" />
     <link rel="preload" href="/public/fonts/ibm-plex-mono-400.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="/src/fonts.css?v=1" />
-    <link rel="stylesheet" href="/src/style.css?v=143" />
+    <link rel="stylesheet" href="/src/style.css?v=158" />
   </head>
   <body>
     <canvas id="graph-paper" aria-hidden="true"></canvas>
@@ -40,8 +40,8 @@
       </header>
       <section class="work-stage" aria-label="selected work" hidden>
         <div class="work-index">
-          <h2 class="section-label body-large" tabindex="-1">selected work</h2>
-          <p class="work-intro body-small">Over the last <span data-career-start="2014">12 years</span>, I’ve worked in AI, marketplaces, content subscriptions, B2B, B2C, and more. I’ve hired and managed and been in leadership, but always been a full-time IC as well. Here’s some of what I made.</p>
+          <h2 class="section-label body-large" id="selected-work" tabindex="-1">selected work</h2>
+          <p class="work-intro body-small">Over the last <span data-career-start="2014">12 years</span>, I’ve worked in AI, marketplaces, content subscriptions, b2b, b2c, and more. I’ve hired and managed and been in leadership, but always been a full-time ic as well. Here’s some of what I made.</p>
           <div class="work-grid"></div>
           <section class="work-assets" aria-labelledby="work-assets-heading">
             <h2 class="section-label body-large" id="work-assets-heading">bits</h2>
@@ -58,6 +58,9 @@
           <p class="project-hero-caption" hidden></p>
           <h2 class="project-title" tabindex="-1"></h2>
           <div class="project-content"></div>
+          <div class="project-footer" hidden>
+            <a class="project-more-work body-small" href="#selected-work"><span aria-hidden="true">←</span> go back</a>
+          </div>
         </article>
         <section class="about-view" aria-label="about Ryan" hidden>
           <a class="linkedin-link" href="https://www.linkedin.com/in/ryanfuruyama/" target="_blank" rel="noopener noreferrer" aria-label="Ryan Furuyama on LinkedIn">
@@ -102,11 +105,11 @@
     </nav>
     <script type="module" src="/src/text-wash.js?v=7"></script>
     <script type="module" src="/src/site-typography.js?v=9"></script>
-    <script type="module" src="/src/theme.js?v=7"></script>
-    <script type="module" src="/src/grid.js?v=103"></script>
-    <script type="module" src="/src/ball-controls.js?v=20"></script>
+    <script type="module" src="/src/theme.js?v=9"></script>
+    <script type="module" src="/src/grid.js?v=126"></script>
+    <script type="module" src="/src/ball-controls.js?v=39"></script>
     <script type="module" src="/src/identity.js?v=7"></script>
     <script type="module" src="/src/resume-share.js?v=2"></script>
-    <script type="module" src="/src/work.js?v=149"></script>
+    <script type="module" src="/src/work.js?v=157"></script>
   </body>
 </html>

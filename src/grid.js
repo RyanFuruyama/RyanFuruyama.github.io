@@ -1,6 +1,7 @@
+import { createParticleNoise, getParticleSettings } from './particle-noise.js?v=6';
 import { createGridTextWash } from './grid-text-wash.js?v=3';
-import { createMobileMetaballs } from './mobile-metaballs.js?v=5';
-import { ballOptions, defaultRadius, sizedRadius, contactRadius, touchDiameter, TouchSizeHistory, snapPoint, variableSizingAvailable } from './ball-settings.js?v=8';
+import { createMobileMetaballs } from './mobile-metaballs.js?v=12';
+import { ballOptions, defaultRadius, sizedRadius, contactRadius, touchDiameter, TouchSizeHistory, snapPoint, variableSizingAvailable } from './ball-settings.js?v=12';
 
 // All art direction lives here so the notebook pattern is easy to tune.
 const settings = {
@@ -32,7 +33,8 @@ const settings = {
   circleHold: 1500,
   circleShrink: 700,
   circleGrain: 14,
-  circleGrainFPS: 12,
+  overlayGrain: 8,
+  circleGrainFPS: 9,
   liquidTransitionDuration: 200,
   liquidOverlayDuration: 180,
   liquidRippleDuration: 630,
@@ -100,6 +102,64 @@ grainCanvas.width = grainCanvas.height = 128;
 const grainCtx = grainCanvas.getContext('2d');
 let lastGrainFrame = -1;
 let grainPattern;
+let particleNoise;
+const particleLayer = document.createElement('canvas');
+const particleContext = particleLayer.getContext('2d');
+
+function prepareParticleLayer(now, liquid) {
+  // The texture is generated at CSS-pixel scale, so a Retina mask adds bandwidth
+  // without adding texture detail. Desktop retains its higher-resolution mask.
+  const layerWidth = mobileRendering.matches ? Math.ceil(width) : canvas.width;
+  const layerHeight = mobileRendering.matches ? Math.ceil(height) : canvas.height;
+  const scaleX = layerWidth / width;
+  const scaleY = layerHeight / height;
+  if (particleLayer.width !== layerWidth || particleLayer.height !== layerHeight) {
+    particleLayer.width = layerWidth;
+    particleLayer.height = layerHeight;
+  }
+  particleContext.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+
+  let left = width, top = height, right = 0, bottom = 0;
+  for (const circle of circles) {
+    const radius = shrinkingRadius(circle, now);
+    // Allow for the full liquid field, ripple, and antialiasing at the edge.
+    const reach = liquid === 0 ? radius + 2 : radius * 2.25 + settings.liquidRippleAmplitude * 2 + 4;
+    left = Math.min(left, circle.renderX - reach);
+    top = Math.min(top, circle.renderY - reach);
+    right = Math.max(right, circle.renderX + reach);
+    bottom = Math.max(bottom, circle.renderY + reach);
+  }
+  const x = Math.max(0, Math.floor(left));
+  const y = Math.max(0, Math.floor(top));
+  const w = Math.min(width, Math.ceil(right)) - x;
+  const h = Math.min(height, Math.ceil(bottom)) - y;
+  if (w <= 0 || h <= 0) return null;
+
+  particleContext.clearRect(x, y, w, h);
+  particleContext.save();
+  particleContext.beginPath();
+  particleContext.rect(x, y, w, h);
+  particleContext.clip();
+  return { x, y, w, h, scaleX, scaleY };
+}
+
+function drawParticleLayer(composite, pattern, bounds) {
+  const { x, y, w, h, scaleX, scaleY } = bounds;
+  const region = [x * scaleX, y * scaleY, w * scaleX, h * scaleY, x, y, w, h];
+  ctx.save();
+  ctx.globalCompositeOperation = composite;
+  ctx.drawImage(particleLayer, ...region);
+
+  // Use the ball layer as an alpha mask before blending texture into the scene.
+  particleContext.globalCompositeOperation = 'source-in';
+  particleContext.fillStyle = pattern;
+  particleContext.fillRect(x, y, w, h);
+  particleContext.restore();
+
+  ctx.globalCompositeOperation = getParticleSettings().blend;
+  ctx.drawImage(particleLayer, ...region);
+  ctx.restore();
+}
 let blobBuffers;
 let blobPixels;
 let blobGeometryKey = '';
@@ -241,14 +301,26 @@ function shrinkingRadius(circle, now) {
   return circle.radius + (0.5 - circle.radius) * eased;
 }
 
+function grainFrameAt(now, fps = settings.circleGrainFPS) {
+  return motion.matches ? 0 : Math.floor(now * fps / 1000);
+}
+
+function grainSample(index, frame) {
+  let seed = Math.imul(index + 1, 374761393) ^ Math.imul(frame + 1, 668265263);
+  seed = Math.imul(seed ^ (seed >>> 13), 1274126177);
+  return ((seed ^ (seed >>> 16)) >>> 0) / 4294967295;
+}
+
 function overlayGrain(now) {
-  const frame = motion.matches ? 0 : Math.floor(now * settings.circleGrainFPS / 1000);
+  const frame = grainFrameAt(now);
   if (frame !== lastGrainFrame) {
     const image = grainCtx.createImageData(128, 128);
     for (let i = 0; i < image.data.length; i += 4) {
-      const light = Math.random() > 0.5;
-      image.data[i] = image.data[i + 1] = image.data[i + 2] = light ? 255 : 0;
-      image.data[i + 3] = Math.round(Math.random() * settings.circleGrain * 1.5);
+      const first = Math.random();
+      const second = Math.random();
+      const sample = ((2 * first - 1) + (first + second - 1)) / 2;
+      image.data[i] = image.data[i + 1] = image.data[i + 2] = sample > 0 ? 255 : 0;
+      image.data[i + 3] = Math.round(Math.abs(sample) * settings.overlayGrain * 1.5);
     }
     grainCtx.putImageData(image, 0, 0);
     lastGrainFrame = frame;
@@ -292,23 +364,34 @@ function drawCircles(now) {
       }
     }
   }
+  const { particles } = ballOptions;
+  let pattern, particleBounds;
+  if (particles) {
+    particleBounds = prepareParticleLayer(now, liquid);
+    if (!particleBounds) return;
+    particleNoise ||= createParticleNoise(ctx);
+    pattern = particleNoise(grainFrameAt(now, getParticleSettings().fps));
+  }
+  const target = particles ? particleContext : ctx;
   if (liquid === 0) {
-    const grain = overlayGrain(now);
-    ctx.save();
-    ctx.globalCompositeOperation = 'source-over';
+    const grain = particles ? null : overlayGrain(now);
+    target.save();
+    target.globalCompositeOperation = 'source-over';
     for (const circle of circles) {
-      ctx.fillStyle = `rgba(${circle.color}, ${settings.overlayOpacity})`;
-      ctx.beginPath();
-      ctx.arc(circle.renderX, circle.renderY, shrinkingRadius(circle, now), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.save();
-      ctx.clip();
-      ctx.fillStyle = grain;
       const radius = shrinkingRadius(circle, now);
-      ctx.fillRect(circle.renderX - radius, circle.renderY - radius, radius * 2, radius * 2);
-      ctx.restore();
+      target.fillStyle = `rgba(${circle.color}, ${settings.overlayOpacity})`;
+      target.beginPath();
+      target.arc(circle.renderX, circle.renderY, radius, 0, Math.PI * 2);
+      target.fill();
+      if (!grain) continue;
+      target.save();
+      target.clip();
+      target.fillStyle = grain;
+      target.fillRect(circle.renderX - radius, circle.renderY - radius, radius * 2, radius * 2);
+      target.restore();
     }
-    ctx.restore();
+    target.restore();
+    if (particles) drawParticleLayer('source-over', pattern, particleBounds);
     return;
   }
   // Each connected group gets its own traveling wave. Keep the profile stable
@@ -318,16 +401,21 @@ function drawCircles(now) {
     circle.rippleScale = profile.strength * liquidRipple(now, profile.duration);
     circle.ripplePhase = circle.wobblePhase + profile.phase - rippleTime * Math.PI * 6 * profile.speed * profile.direction;
   }
+  const composite = ballOptions.overlay ? 'source-over' : darkTheme ? 'screen' : 'multiply';
   if (mobileRendering.matches) {
     prepareMobileMetaballs();
     for (const circle of circles) circle.renderRadius = shrinkingRadius(circle, now);
-    if (mobileMetaballs?.draw(ctx, circles, {
+    if (mobileMetaballs?.draw(target, circles, {
       width, height, now, liquid, ripple, rippleTime, motion: motion.matches, settings,
+      particles,
       opacity: ballOptions.overlay ? settings.overlayOpacity : settings.circleOpacity,
-      composite: ballOptions.overlay ? 'source-over' : darkTheme ? 'screen' : 'multiply',
-    })) return;
+      composite: particles ? 'source-over' : composite,
+    })) {
+      if (particles) drawParticleLayer(composite, pattern, particleBounds);
+      return;
+    }
   }
-  // Cache the geometry separately from the 12fps grain. Settled balls do not
+  // Cache the geometry separately from the grain refresh. Settled balls do not
   // need their per-pixel field rebuilt on every animation frame.
   const scale = mobileRendering.matches ? 0.4 : 0.5;
   const w = Math.ceil(width * scale);
@@ -417,7 +505,7 @@ function drawCircles(now) {
   }
   const pixels = blobPixels;
   const threshold = 0.75 ** 3;
-  const grainFrame = motion.matches ? 0 : Math.floor(now * settings.circleGrainFPS / 1000);
+  const grainFrame = particles ? -2 : grainFrameAt(now);
   if (geometryChanged || grainFrame !== blobGrainFrame) {
     pixels.data.fill(0);
     const opacity = ballOptions.overlay ? settings.overlayOpacity : settings.circleOpacity;
@@ -431,9 +519,8 @@ function drawCircles(now) {
       const index = i * 4;
       // Monochrome grain updates at a quieter cadence than the motion.
       // Shared pixels keep the texture continuous across merged blobs.
-      let seed = Math.imul(i + 1, 374761393) ^ Math.imul(grainFrame + 1, 668265263);
-      seed = Math.imul(seed ^ (seed >>> 13), 1274126177);
-      const grain = (((seed ^ (seed >>> 16)) >>> 0) / 4294967295 - 0.5) * 2 * settings.circleGrain;
+      const grain = particles ? 0
+        : (3 * grainSample(i, grainFrame) + grainSample(i, grainFrame + 8192) - 2) * settings.circleGrain / 2;
       pixels.data[index] = reds[i] / value + grain;
       pixels.data[index + 1] = greens[i] / value + grain;
       pixels.data[index + 2] = blues[i] / value + grain;
@@ -442,10 +529,11 @@ function drawCircles(now) {
     blobCtx.putImageData(pixels, 0, 0);
     blobGrainFrame = grainFrame;
   }
-  ctx.save();
-  ctx.globalCompositeOperation = ballOptions.overlay ? 'source-over' : darkTheme ? 'screen' : 'multiply';
-  ctx.drawImage(blobCanvas, 0, 0, w / scale, h / scale);
-  ctx.restore();
+  target.save();
+  target.globalCompositeOperation = particles ? 'source-over' : composite;
+  target.drawImage(blobCanvas, 0, 0, w / scale, h / scale);
+  target.restore();
+  if (particles) drawParticleLayer(composite, pattern, particleBounds);
 }
 
 function draw(now) {

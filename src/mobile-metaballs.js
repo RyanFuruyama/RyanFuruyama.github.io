@@ -83,7 +83,10 @@ export function createMobileMetaballs() {
         float feather = max(fwidth(surface), .001);
         float edge = smoothstep(threshold - feather, threshold + feather, surface);
         if (field <= 0.0 || edge <= 0.0) { outputColor = vec4(0.0); return; }
-        float grain = (noise(floor(point * .4)) - .5) * 2.0 * grainAmount;
+        vec2 pixel = floor(point * .65);
+        float fineGrain = noise(pixel) + noise(pixel + vec2(71.0, 113.0)) - 1.0;
+        float originalGrain = 2.0 * noise(floor(point * .4)) - 1.0;
+        float grain = mix(originalGrain, fineGrain, .5) * grainAmount;
         outputColor = vec4(clamp(color / field + grain, 0.0, 1.0), opacity * edge);
       }
     `);
@@ -109,7 +112,7 @@ export function createMobileMetaballs() {
   canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); lost = true; });
   // Fall back to the CPU path if a context is lost. A fresh page can retry GPU.
   return {
-    draw(ctx, circles, { width, height, now, liquid, ripple, rippleTime, motion, settings, opacity, composite }) {
+    draw(ctx, circles, { width, height, now, liquid, ripple, rippleTime, motion, settings, particles, opacity, composite }) {
       if (lost || gl.isContextLost() || circles.length > limit) return false;
       const resolution = Math.min(window.devicePixelRatio || 1, 1.5);
       const w = Math.ceil(width * resolution);
@@ -140,7 +143,7 @@ export function createMobileMetaballs() {
       gl.uniform1f(uniforms.ripple, ripple * settings.liquidRippleAmplitude);
       gl.uniform1f(uniforms.opacity, opacity);
       gl.uniform1f(uniforms.grainFrame, motion ? 0 : Math.floor(now * settings.circleGrainFPS / 1000));
-      gl.uniform1f(uniforms.grainAmount, settings.circleGrain / 255);
+      gl.uniform1f(uniforms.grainAmount, particles ? 0 : settings.circleGrain / 255);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       ctx.save();
       ctx.globalCompositeOperation = composite;

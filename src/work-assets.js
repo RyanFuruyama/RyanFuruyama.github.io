@@ -138,21 +138,16 @@ export const workAssets = [
   },
   {
     "id": "mod-slider",
-    "cropLeft": 320,
-    "cropRight": 320,
     "cornerRadius": 16,
     "title": "Slider",
-    "image": "explorations/mod-slider",
-    "width": 4240,
-    "height": 1412,
-    "widths": [
-      640,
-      1200,
-      1800
+    "width": 2154,
+    "height": 1772,
+    "variants": [
+      { "src": "/public/work/explorations/mod-slider-study.png", "width": 2154 }
     ],
     "fit": "contain",
     "background": "transparent",
-    "alt": "Vessel modulation slider studies with dotted columns growing progressively from small to large dots"
+    "alt": "Vessel modulation slider above a rising series of dotted columns"
   },
   {
     "id": "coffee",

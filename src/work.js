@@ -5,7 +5,7 @@ import { createMetaballPainting } from './metaball-painting.js?v=2';
 import { createBitCard } from './bit-card.js?v=29';
 import { scheduleFrame } from './schedule.js?v=1';
 import { createHairTracker } from './hairtracker.js?v=6';
-import { workAssets } from './work-assets.js?v=25';
+import { workAssets } from './work-assets.js?v=26';
 import { caseStudies } from './project-content.js?v=31';
 
 const projects = [
@@ -28,7 +28,7 @@ function projectMedia(project, expanded = false, startAt = 0, small = !expanded 
     preview.className = 'paint-card-preview'; preview.setAttribute('aria-hidden', 'true');
     return preview;
   }
-  if (!project.image && !project.video) {
+  if (!project.image && !project.variants?.length && !project.video) {
     const placeholder = document.createElement('span');
     placeholder.className = 'project-placeholder'; placeholder.setAttribute('aria-hidden', 'true');
     return placeholder;
@@ -38,6 +38,7 @@ function projectMedia(project, expanded = false, startAt = 0, small = !expanded 
 function syncVideos() { media.sync(); }
 
 function setProjectMedia(project, startAt = 0) {
+  projectFooter.hidden = project.section === 'play';
   heroCaption.textContent = project.heroCaption || '';
   heroCaption.hidden = !project.heroCaption;
   hairToy?.stop();
@@ -74,8 +75,9 @@ function scrollPosition() {
   return nativeScroll.matches ? Math.max(0, window.scrollY) : stage.scrollTop;
 }
 function setScrollPosition(top) {
-  if (nativeScroll.matches) window.scrollTo({ top, left: 0, behavior: 'instant' });
-  else stage.scrollTop = top;
+  if (nativeScroll.matches) {
+    if (window.scrollY !== top || window.scrollX !== 0) window.scrollTo({ top, left: 0, behavior: 'instant' });
+  } else stage.scrollTop = top;
 }
 // View restoration is owned here rather than competing with browser restoration.
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -84,6 +86,7 @@ const grid = document.querySelector('.work-index .work-grid');
 const playIndex = document.querySelector('.play-index');
 const playGrid = document.querySelector('.play-grid');
 const article = document.querySelector('.project-view');
+const projectFooter = article.querySelector('.project-footer');
 const hero = document.querySelector('.project-hero');
 const heroCaption = document.querySelector('.project-hero-caption');
 const title = document.querySelector('.project-title');
@@ -444,7 +447,7 @@ function setView(next, animate = true) {
 function snapshotPage() {
   if (reduced.matches) return null;
   const copy = stage.cloneNode(false);
-  // Mobile snapshots leave the live stage's padding rule when they become fixed.
+  // Mobile snapshots no longer match the live stage's padding rule.
   if (nativeScroll.matches) copy.style.paddingTop = getComputedStyle(stage).paddingTop;
   for (const child of stage.children) {
     if (!child.hidden) copy.append(child.cloneNode(true));
@@ -465,6 +468,11 @@ function snapshotPage() {
 
 function exitPage(copy, direction = -1, duration = 800) {
   if (!copy) return Promise.resolve();
+  // Anchor the outgoing snapshot after the destination's scroll has been restored.
+  // Safari can repaint its toolbar when a viewport-fixed snapshot appears.
+  if (document.documentElement.classList.contains('sticky-grid-test')) {
+    copy.style.setProperty('--snapshot-document-top', `${scrollPosition()}px`);
+  }
   return copy.animate([{ transform: 'translateY(0)' }, { transform: nativeScroll.matches ? `translateY(${direction * innerHeight}px)` : `translateY(${direction * 100}%)` }],
     { duration, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards' }).finished
     .catch(() => {}).finally(() => copy.remove());
@@ -562,6 +570,10 @@ nav.addEventListener('click', () => view === 'project' && selected.project.secti
 playNav?.addEventListener('click', () => view === 'project' && selected.project.section === 'play' ? goBack() : showWork('play'));
 aboutNav.addEventListener('click', () => showWork('about'));
 document.querySelector('.project-back').addEventListener('click', () => goBack(true));
+projectFooter.querySelector('a').addEventListener('click', (event) => {
+  event.preventDefault();
+  goBack(true);
+});
 
 function scrollIntent(delta) {
   const now = performance.now();

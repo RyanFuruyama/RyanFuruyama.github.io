@@ -1,4 +1,4 @@
-export const ballOptions = { variableSize: false, countLimited: false, ballLimit: 9, overlay: false, snap: false };
+export const ballOptions = { variableSize: false, countLimited: false, ballLimit: 9, overlay: false, snap: false, particles: false };
 try {
   const saved = JSON.parse(sessionStorage.getItem('portfolio-ball-options'));
   for (const key of Object.keys(ballOptions)) {
