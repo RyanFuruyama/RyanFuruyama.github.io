@@ -1,7 +1,7 @@
-import { createParticleNoise, getParticleSettings } from './particle-noise.js?v=6';
+import { createParticleNoise, getParticleSettings } from './particle-noise.js?v=22';
 import { createGridTextWash } from './grid-text-wash.js?v=3';
-import { createMobileMetaballs } from './mobile-metaballs.js?v=12';
-import { ballOptions, defaultRadius, sizedRadius, contactRadius, touchDiameter, TouchSizeHistory, snapPoint, variableSizingAvailable } from './ball-settings.js?v=12';
+import { createMobileMetaballs } from './mobile-metaballs.js?v=16';
+import { ballOptions, defaultRadius, sizedRadius, contactRadius, touchDiameter, TouchSizeHistory, snapPoint, coarsePointerQuery, variableSizingAvailable, noiseOpacity, noiseRefreshRate, noiseDensity } from './ball-settings.js?v=26';
 
 // All art direction lives here so the notebook pattern is easy to tune.
 const settings = {
@@ -30,11 +30,10 @@ const settings = {
   snapDuration: 500,
   circleOpacity: 0.38,
   overlayOpacity: 0.45,
+  lightOverlapOpacity: 0.36,
+  maskOpacityBoost: 1.35,
   circleHold: 1500,
   circleShrink: 700,
-  circleGrain: 14,
-  overlayGrain: 8,
-  circleGrainFPS: 9,
   liquidTransitionDuration: 200,
   liquidOverlayDuration: 180,
   liquidRippleDuration: 630,
@@ -100,13 +99,13 @@ function liquidRipple(now, durationScale = 1) {
 const grainCanvas = document.createElement('canvas');
 grainCanvas.width = grainCanvas.height = 128;
 const grainCtx = grainCanvas.getContext('2d');
-let lastGrainFrame = -1;
-let grainPattern;
-let particleNoise;
+let grainImage;
+const grainTiles = new WeakMap();
+const pebbleTiles = new WeakMap();
 const particleLayer = document.createElement('canvas');
 const particleContext = particleLayer.getContext('2d');
 
-function prepareParticleLayer(now, liquid) {
+function prepareParticleLayer(liquid) {
   // The texture is generated at CSS-pixel scale, so a Retina mask adds bandwidth
   // without adding texture detail. Desktop retains its higher-resolution mask.
   const layerWidth = mobileRendering.matches ? Math.ceil(width) : canvas.width;
@@ -121,7 +120,7 @@ function prepareParticleLayer(now, liquid) {
 
   let left = width, top = height, right = 0, bottom = 0;
   for (const circle of circles) {
-    const radius = shrinkingRadius(circle, now);
+    const radius = circle.renderRadius;
     // Allow for the full liquid field, ripple, and antialiasing at the edge.
     const reach = liquid === 0 ? radius + 2 : radius * 2.25 + settings.liquidRippleAmplitude * 2 + 4;
     left = Math.min(left, circle.renderX - reach);
@@ -143,27 +142,106 @@ function prepareParticleLayer(now, liquid) {
   return { x, y, w, h, scaleX, scaleY };
 }
 
-function drawParticleLayer(composite, pattern, bounds) {
+const noiseLayer = document.createElement('canvas');
+const noiseContext = noiseLayer.getContext('2d');
+const noiseStamp = document.createElement('canvas');
+const stampContext = noiseStamp.getContext('2d');
+let noiseLayerState;
+
+function drawNoiseStamp(circle, bounds, liquid, mask, density) {
+  const { x, y, w, h } = bounds;
+  const radius = circle.renderRadius;
+  const reach = radius * (1 + .65 * liquid) + (liquid > 0 ? settings.liquidRippleAmplitude : 0);
+  const left = Math.max(x, Math.floor(circle.renderX - reach));
+  const top = Math.max(y, Math.floor(circle.renderY - reach));
+  const stampWidth = Math.min(x + w, Math.ceil(circle.renderX + reach)) - left;
+  const stampHeight = Math.min(y + h, Math.ceil(circle.renderY + reach)) - top;
+  if (stampWidth <= 0 || stampHeight <= 0) return;
+  if (noiseStamp.width < stampWidth) noiseStamp.width = stampWidth;
+  if (noiseStamp.height < stampHeight) noiseStamp.height = stampHeight;
+
+  stampContext.clearRect(0, 0, stampWidth, stampHeight);
+  stampContext.save();
+  // Keep the repeating texture aligned to the page while the ball moves.
+  stampContext.translate(-left, -top);
+  if (ballOptions.particles) {
+    let pebbleTile = pebbleTiles.get(circle);
+    if (!pebbleTile) {
+      pebbleTile = createParticleNoise(stampContext);
+      pebbleTiles.set(circle, pebbleTile);
+    }
+    stampContext.fillStyle = pebbleTile(circle.noiseFrame, mask, density);
+  } else {
+    stampContext.fillStyle = grainTile(circle, true, 0, density);
+  }
+  if (liquid === 0) {
+    stampContext.beginPath();
+    stampContext.arc(circle.renderX, circle.renderY, radius, 0, Math.PI * 2);
+    stampContext.fill();
+  } else {
+    stampContext.fillRect(left, top, stampWidth, stampHeight);
+    const gradient = stampContext.createRadialGradient(
+      circle.renderX, circle.renderY, radius, circle.renderX, circle.renderY, reach);
+    gradient.addColorStop(0, '#000');
+    gradient.addColorStop(1, 'transparent');
+    stampContext.globalCompositeOperation = 'destination-in';
+    stampContext.fillStyle = gradient;
+    stampContext.fillRect(left, top, stampWidth, stampHeight);
+  }
+  stampContext.restore();
+  noiseContext.drawImage(noiseStamp, 0, 0, stampWidth, stampHeight,
+    left - x, top - y, stampWidth, stampHeight);
+}
+
+function prepareNoiseLayer(bounds, liquid, mask, density) {
+  const { x, y, w, h } = bounds;
+  const recipe = ballOptions.particles ? getParticleSettings() : null;
+  const previous = noiseLayerState;
+  if (previous && previous.x === x && previous.y === y && previous.w === w && previous.h === h &&
+      previous.liquid === liquid && previous.mask === mask && previous.density === density &&
+      previous.recipe === recipe && previous.stamps.length === circles.length &&
+      circles.every((circle, index) => {
+        const stamp = previous.stamps[index];
+        return stamp.circle === circle && stamp.x === circle.renderX && stamp.y === circle.renderY &&
+          stamp.radius === circle.renderRadius && stamp.frame === circle.noiseFrame;
+      })) return;
+
+  if (noiseLayer.width < w) noiseLayer.width = w;
+  if (noiseLayer.height < h) noiseLayer.height = h;
+  noiseContext.clearRect(0, 0, w, h);
+  for (const circle of circles) drawNoiseStamp(circle, bounds, liquid, mask, density);
+  noiseLayerState = {
+    x, y, w, h, liquid, mask, density, recipe,
+    stamps: circles.map((circle) => ({
+      circle, x: circle.renderX, y: circle.renderY, radius: circle.renderRadius, frame: circle.noiseFrame,
+    })),
+  };
+}
+
+function drawParticleLayer(composite, bounds, liquid, mask, opacity, density) {
   const { x, y, w, h, scaleX, scaleY } = bounds;
   const region = [x * scaleX, y * scaleY, w * scaleX, h * scaleY, x, y, w, h];
   ctx.save();
   ctx.globalCompositeOperation = composite;
-  ctx.drawImage(particleLayer, ...region);
+  if (!mask) ctx.drawImage(particleLayer, ...region);
 
-  // Use the ball layer as an alpha mask before blending texture into the scene.
-  particleContext.globalCompositeOperation = 'source-in';
-  particleContext.fillStyle = pattern;
-  particleContext.fillRect(x, y, w, h);
+  prepareNoiseLayer(bounds, liquid, mask, density);
+
+  // Composite the whole texture once against the ball silhouette.
+  particleContext.globalCompositeOperation = mask ? 'destination-in' : 'source-in';
+  particleContext.globalAlpha = opacity;
+  particleContext.drawImage(noiseLayer, 0, 0, w, h, x, y, w, h);
   particleContext.restore();
 
-  ctx.globalCompositeOperation = getParticleSettings().blend;
+  if (!mask) ctx.globalCompositeOperation = getParticleSettings().blend;
   ctx.drawImage(particleLayer, ...region);
   ctx.restore();
 }
 let blobBuffers;
+let blobNoiseOwners;
 let blobPixels;
 let blobGeometryKey = '';
-let blobGrainFrame = -1;
+let blobGrainKey;
 let frame;
 let previousTime;
 let mobileMetaballs;
@@ -282,6 +360,7 @@ function addCircle(x, y, radius = defaultRadius(width)) {
   const startY = edge === 2 ? -margin : edge === 3 ? height + margin : y;
   const start = performance.now();
   circles.push({ startX, startY, x, y, originalX, originalY, radius, wobblePhase: Math.random() * Math.PI * 2, start,
+    noiseSeed: Math.floor(Math.random() * 4096), noiseFrame: 0,
     group: { shrinkAt: start + settings.circleDuration + settings.circleHold },
     color: settings.circleColors[Math.floor(Math.random() * settings.circleColors.length)] });
   if (ballOptions.countLimited) enforceBallLimit(start);
@@ -301,32 +380,37 @@ function shrinkingRadius(circle, now) {
   return circle.radius + (0.5 - circle.radius) * eased;
 }
 
-function grainFrameAt(now, fps = settings.circleGrainFPS) {
-  return motion.matches ? 0 : Math.floor(now * fps / 1000);
-}
-
 function grainSample(index, frame) {
   let seed = Math.imul(index + 1, 374761393) ^ Math.imul(frame + 1, 668265263);
   seed = Math.imul(seed ^ (seed >>> 13), 1274126177);
   return ((seed ^ (seed >>> 16)) >>> 0) / 4294967295;
 }
 
-function overlayGrain(now) {
-  const frame = grainFrameAt(now);
-  if (frame !== lastGrainFrame) {
-    const image = grainCtx.createImageData(128, 128);
+function liquidGrain(index, frame, density) {
+  if (density < 1 && grainSample(index, frame + 16384) >= density) return 0;
+  return 3 * grainSample(index, frame) + grainSample(index, frame + 8192) - 2;
+}
+
+function grainTile(circle, mask, strength, density) {
+  const frame = circle.noiseFrame;
+  const key = `${frame}|${mask}|${strength}|${density}`;
+  const cached = grainTiles.get(circle);
+  if (key !== cached?.key) {
+    const image = grainImage ??= grainCtx.createImageData(grainCanvas.width, grainCanvas.height);
     for (let i = 0; i < image.data.length; i += 4) {
-      const first = Math.random();
-      const second = Math.random();
+      const first = grainSample(i, frame);
+      const second = grainSample(i + 1, frame);
       const sample = ((2 * first - 1) + (first + second - 1)) / 2;
       image.data[i] = image.data[i + 1] = image.data[i + 2] = sample > 0 ? 255 : 0;
-      image.data[i + 3] = Math.round(Math.abs(sample) * settings.overlayGrain * 1.5);
+      const alpha = mask ? second * 255 : Math.round(Math.abs(sample) * strength * 1.5);
+      image.data[i + 3] = grainSample(i + 2, frame) < density ? alpha : 0;
     }
     grainCtx.putImageData(image, 0, 0);
-    lastGrainFrame = frame;
-    grainPattern = ctx.createPattern(grainCanvas, 'repeat');
+    const pattern = grainCtx.createPattern(grainCanvas, 'repeat');
+    grainTiles.set(circle, { key, pattern });
+    return pattern;
   }
-  return grainPattern;
+  return cached.pattern;
 }
 
 function drawCircles(now) {
@@ -338,8 +422,16 @@ function drawCircles(now) {
   for (let i = circles.length - 1; i >= 0; i--) {
     if (now >= shrinkAt(circles[i]) + settings.circleShrink) circles.splice(i, 1);
   }
-  if (!circles.length) return;
+  if (!circles.length) {
+    noiseLayerState = undefined;
+    return;
+  }
+  const refreshRate = noiseRefreshRate();
   for (const circle of circles) {
+    if (motion.matches || circle.noiseFrame === 0) circle.noiseFrame = circle.noiseSeed + 1;
+    if (!motion.matches && ballOptions.noiseAnimated) {
+      circle.noiseFrame = circle.noiseSeed + 1 + Math.floor(Math.max(0, now - circle.start) * refreshRate / 1000);
+    }
     const phase = motion.matches ? 1 : Math.min(1, (now - circle.start) / settings.circleDuration);
     const travel = phase < 0.25 ? phase * (16 / 7)
       : 1 - (3 / 7) * ((1 - phase) / 0.75) ** 4;
@@ -364,34 +456,44 @@ function drawCircles(now) {
       }
     }
   }
-  const { particles } = ballOptions;
-  let pattern, particleBounds;
-  if (particles) {
-    particleBounds = prepareParticleLayer(now, liquid);
+  const { particles, noiseMask } = ballOptions;
+  const theme = darkTheme ? 'dark' : 'light';
+  const opacity = noiseMask ? 100 : noiseOpacity(particles ? 'pebbleOpacity' : 'grainOpacity', theme);
+  const baseBallOpacity = ballOptions.overlay ? settings.overlayOpacity : settings.circleOpacity;
+  const ballOpacity = noiseMask ? baseBallOpacity * settings.maskOpacityBoost
+    : !darkTheme && ballOptions.overlay ? settings.lightOverlapOpacity : baseBallOpacity;
+  const density = noiseDensity() / 100;
+  const separateLayer = noiseMask || (particles && opacity > 0 && density > 0);
+  if (!separateLayer || density === 0) noiseLayerState = undefined;
+  if (noiseMask && density === 0) return;
+  const grainAmount = particles || noiseMask || density === 0 ? 0 : opacity;
+  for (const circle of circles) circle.renderRadius = shrinkingRadius(circle, now);
+  let particleBounds;
+  let finishLayer;
+  if (separateLayer) {
+    particleBounds = prepareParticleLayer(liquid);
     if (!particleBounds) return;
-    particleNoise ||= createParticleNoise(ctx);
-    pattern = particleNoise(grainFrameAt(now, getParticleSettings().fps));
+    finishLayer = (composite) => drawParticleLayer(composite, particleBounds, liquid, noiseMask, opacity / 100, density);
   }
-  const target = particles ? particleContext : ctx;
+  const target = separateLayer ? particleContext : ctx;
   if (liquid === 0) {
-    const grain = particles ? null : overlayGrain(now);
     target.save();
     target.globalCompositeOperation = 'source-over';
     for (const circle of circles) {
-      const radius = shrinkingRadius(circle, now);
-      target.fillStyle = `rgba(${circle.color}, ${settings.overlayOpacity})`;
+      const radius = circle.renderRadius;
+      target.fillStyle = `rgba(${circle.color}, ${ballOpacity})`;
       target.beginPath();
       target.arc(circle.renderX, circle.renderY, radius, 0, Math.PI * 2);
       target.fill();
-      if (!grain) continue;
+      if (!grainAmount) continue;
       target.save();
       target.clip();
-      target.fillStyle = grain;
+      target.fillStyle = grainTile(circle, false, grainAmount, density);
       target.fillRect(circle.renderX - radius, circle.renderY - radius, radius * 2, radius * 2);
       target.restore();
     }
     target.restore();
-    if (particles) drawParticleLayer('source-over', pattern, particleBounds);
+    finishLayer?.('source-over');
     return;
   }
   // Each connected group gets its own traveling wave. Keep the profile stable
@@ -404,14 +506,13 @@ function drawCircles(now) {
   const composite = ballOptions.overlay ? 'source-over' : darkTheme ? 'screen' : 'multiply';
   if (mobileRendering.matches) {
     prepareMobileMetaballs();
-    for (const circle of circles) circle.renderRadius = shrinkingRadius(circle, now);
     if (mobileMetaballs?.draw(target, circles, {
       width, height, now, liquid, ripple, rippleTime, motion: motion.matches, settings,
-      particles,
-      opacity: ballOptions.overlay ? settings.overlayOpacity : settings.circleOpacity,
-      composite: particles ? 'source-over' : composite,
+      grainFrame: 0, grainAmount, grainDensity: density, perBallGrain: true,
+      opacity: ballOpacity,
+      composite: separateLayer ? 'source-over' : composite,
     })) {
-      if (particles) drawParticleLayer(composite, pattern, particleBounds);
+      finishLayer?.(composite);
       return;
     }
   }
@@ -423,16 +524,16 @@ function drawCircles(now) {
   if (blobCanvas.width !== w || blobCanvas.height !== h || !blobBuffers) {
     blobCanvas.width = w;
     blobCanvas.height = h;
-    blobBuffers = Array.from({ length: 5 }, () => new Float32Array(w * h));
+    blobBuffers = Array.from({ length: 6 }, () => new Float32Array(w * h));
+    blobNoiseOwners = new Uint16Array(w * h * 2);
     blobPixels = blobCtx.createImageData(w, h);
     blobGeometryKey = '';
   }
-  const [field, reds, greens, blues, strongest] = blobBuffers;
+  const [field, reds, greens, blues, strongest, nextStrongest] = blobBuffers;
   const geometry = [w, h, scale, liquid, ripple, ripple > 0 ? rippleTime : 0, ballOptions.overlay];
   for (const circle of circles) {
     const age = now - circle.start;
     const phase = motion.matches ? 1 : Math.min(1, age / settings.circleDuration);
-    circle.renderRadius = shrinkingRadius(circle, now);
     circle.renderWobble = phase < 1 && !motion.matches
       ? Math.sin(age / 150 + circle.wobblePhase) * 0.035 * (1 - phase) * liquid : 0;
     circle.renderRotation = circle.renderWobble ? circle.wobblePhase + age / 1100 : 0;
@@ -444,7 +545,7 @@ function drawCircles(now) {
   const geometryChanged = geometryKey !== blobGeometryKey;
   if (geometryChanged) {
     blobBuffers.forEach((buffer) => buffer.fill(0));
-    for (const circle of circles) {
+    for (const [owner, circle] of circles.entries()) {
       const x = circle.renderX;
       const y = circle.renderY;
       const wobble = circle.renderWobble;
@@ -494,7 +595,15 @@ function drawCircles(now) {
           // This compact field reaches zero smoothly at its support boundary.
           // Unlike a truncated distance field, it cannot leave notches where
           // one circle's influence ends along another circle's outline.
-          if (liquid < 1) strongest[index] = Math.max(strongest[index], contribution);
+          if (contribution > strongest[index]) {
+            nextStrongest[index] = strongest[index];
+            blobNoiseOwners[index * 2 + 1] = blobNoiseOwners[index * 2];
+            strongest[index] = contribution;
+            blobNoiseOwners[index * 2] = owner;
+          } else if (contribution > nextStrongest[index]) {
+            nextStrongest[index] = contribution;
+            blobNoiseOwners[index * 2 + 1] = owner;
+          }
           reds[index] += red * contribution;
           greens[index] += green * contribution;
           blues[index] += blue * contribution;
@@ -505,10 +614,10 @@ function drawCircles(now) {
   }
   const pixels = blobPixels;
   const threshold = 0.75 ** 3;
-  const grainFrame = particles ? -2 : grainFrameAt(now);
-  if (geometryChanged || grainFrame !== blobGrainFrame) {
+  const noiseFrames = grainAmount ? circles.map((circle) => circle.noiseFrame) : null;
+  const grainKey = noiseFrames ? `${ballOpacity}|${grainAmount}|${density}|${noiseFrames.join('|')}` : String(ballOpacity);
+  if (geometryChanged || grainKey !== blobGrainKey) {
     pixels.data.fill(0);
-    const opacity = ballOptions.overlay ? settings.overlayOpacity : settings.circleOpacity;
     for (let i = 0; i < field.length; i++) {
       const value = field[i];
       // Move the contour from the hard circle union to the summed liquid field.
@@ -517,23 +626,32 @@ function drawCircles(now) {
       const edge = Math.max(0, Math.min(1, (surface - threshold + 0.014) / 0.028));
       if (!edge) continue;
       const index = i * 4;
-      // Monochrome grain updates at a quieter cadence than the motion.
-      // Shared pixels keep the texture continuous across merged blobs.
-      const grain = particles ? 0
-        : (3 * grainSample(i, grainFrame) + grainSample(i, grainFrame + 8192) - 2) * settings.circleGrain / 2;
+      let grain = 0;
+      if (noiseFrames) {
+        const frame = noiseFrames[blobNoiseOwners[i * 2]];
+        grain = liquidGrain(i, frame, density);
+        // Feather between independent clocks where both fields contribute.
+        const blend = Math.max(0, nextStrongest[i] / strongest[i] - .5);
+        if (blend > 0) {
+          const other = noiseFrames[blobNoiseOwners[i * 2 + 1]];
+          const next = liquidGrain(i, other, density);
+          grain += (next - grain) * blend;
+        }
+        grain *= grainAmount / 2;
+      }
       pixels.data[index] = reds[i] / value + grain;
       pixels.data[index + 1] = greens[i] / value + grain;
       pixels.data[index + 2] = blues[i] / value + grain;
-      pixels.data[index + 3] = 255 * opacity * edge * edge * (3 - 2 * edge);
+      pixels.data[index + 3] = 255 * ballOpacity * edge * edge * (3 - 2 * edge);
     }
     blobCtx.putImageData(pixels, 0, 0);
-    blobGrainFrame = grainFrame;
+    blobGrainKey = grainKey;
   }
   target.save();
-  target.globalCompositeOperation = particles ? 'source-over' : composite;
+  target.globalCompositeOperation = separateLayer ? 'source-over' : composite;
   target.drawImage(blobCanvas, 0, 0, w / scale, h / scale);
   target.restore();
-  if (particles) drawParticleLayer(composite, pattern, particleBounds);
+  finishLayer?.(composite);
 }
 
 function draw(now) {
@@ -905,10 +1023,11 @@ document.addEventListener('portfolio-view-change', () => { cancelHold(); alignId
 document.addEventListener('portfolio-typography-change', alignIdentity);
 document.documentElement.dataset.holdToGrow = String(ballOptions.variableSize);
 document.addEventListener('portfolio-ball-options-change', (event) => {
+  const { keys } = event.detail;
   document.documentElement.dataset.holdToGrow = String(ballOptions.variableSize);
   cancelHold();
-  if (event.detail.key === 'snap') retargetCircles(performance.now());
-  if (event.detail.key === 'overlay') {
+  if (keys.includes('snap')) retargetCircles(performance.now());
+  if (keys.includes('overlay')) {
     const now = performance.now();
     liquidTransition = { from: liquidity(now), to: ballOptions.overlay ? 0 : 1, start: now };
     // Refresh once per group so separate blobs don't repeat the same jiggle.
@@ -919,10 +1038,10 @@ document.addEventListener('portfolio-ball-options-change', (event) => {
         now + Math.max(settings.liquidTransitionDuration, settings.liquidRippleDelay + settings.liquidRippleDuration * 1.1) + settings.circleHold);
     }
   }
-  if (event.detail.key === 'countLimited' || event.detail.key === 'ballLimit') {
+  if (keys.includes('countLimited') || keys.includes('ballLimit')) {
     const now = performance.now();
     if (ballOptions.countLimited) enforceBallLimit(now);
-    else if (event.detail.key === 'countLimited') for (const circle of circles) {
+    else if (keys.includes('countLimited')) for (const circle of circles) {
       circle.group = { shrinkAt: Math.max(now, circle.start + settings.circleDuration) + settings.circleHold };
     }
   }
@@ -945,7 +1064,7 @@ function updateContactDiagnostics(now = performance.now(), force = false) {
   if (contactDiagnostics.textContent !== text) contactDiagnostics.textContent = text;
 }
 // Keep the diagnostic panel dormant while mobile sizing is disabled.
-if (mobileRendering.matches && variableSizingAvailable()) {
+if (matchMedia(coarsePointerQuery).matches && variableSizingAvailable()) {
   contactDiagnostics = document.createElement('div');
   contactDiagnostics.className = 'contact-diagnostics';
   contactDiagnostics.setAttribute('aria-hidden', 'true');

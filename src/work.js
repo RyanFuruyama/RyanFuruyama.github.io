@@ -1,8 +1,10 @@
 import { createMediaManager, freezeMedia } from './media.js?v=5';
 import { mediaQueries, assetFrameSize } from './media-assets.js?v=5';
 import { renderCaseStudyContent } from './case-study.js?v=5';
-import { createMetaballPainting } from './metaball-painting.js?v=2';
-import { createBitCard } from './bit-card.js?v=29';
+import { createMetaballPainting } from './metaball-painting.js?v=6';
+import { createBitCard } from './bit-card.js?v=46';
+import { attachBitSparkle } from './bit-sparkle.js?v=3';
+import { playProjectSparkle } from './project-sparkle.js?v=11';
 import { scheduleFrame } from './schedule.js?v=1';
 import { createHairTracker } from './hairtracker.js?v=6';
 import { workAssets } from './work-assets.js?v=26';
@@ -202,7 +204,6 @@ document.fonts.ready.then(sizeNavBackdrop);
 sizeNavBackdrop();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const media = createMediaManager({ root: stage, reducedMotion: reduced });
-const hoverColors = ['#a47827', '#5e7545', '#6ca0bb', '#a73a35', '#ffdd00'];
 let view = 'home';
 let selected;
 let busy = false;
@@ -312,14 +313,7 @@ for (const project of [...projects, ...playProjects]) {
     button.append(detail);
   }
   button.addEventListener('pointerenter', (event) => {
-    if (event.pointerType === 'touch' || reduced.matches) return;
-    box.classList.remove('is-distorting');
-    box.style.setProperty('--grain-color', hoverColors[Math.floor(Math.random() * hoverColors.length)]);
-    void box.offsetWidth;
-    box.classList.add('is-distorting');
-  });
-  box.addEventListener('animationend', (event) => {
-    if (event.animationName === 'grain-fade') box.classList.remove('is-distorting');
+    if (event.pointerType !== 'touch') playProjectSparkle(surface, reduced, project.id);
   });
   button.addEventListener('click', () => openProject(project, button));
   (project.section === 'play' ? playGrid : grid).append(button);
@@ -346,7 +340,9 @@ for (const [assetIndex, asset] of workAssets.entries()) {
     assetMedia.style.top = `${-(asset.cropTop || 0) / croppedHeight * 100}%`;
   }
   frame.append(assetMedia);
-  figure.append(createBitCard(frame, asset, assetIndex, syncVideos));
+  const card = createBitCard(frame, asset, assetIndex, syncVideos);
+  figure.append(card);
+  attachBitSparkle(figure, card, asset, reduced);
   assetsGrid.append(figure);
 }
 
@@ -494,7 +490,7 @@ async function openProject(project, card) {
   selected = { project, card };
   indexScroll = scrollPosition();
   const box = card.querySelector('.work-box');
-  box.classList.remove('is-distorting');
+  box.querySelector('.work-sparkle')?.remove();
   const outgoing = snapshotPage();
   title.textContent = project.title;
   setProjectMedia(project, box.querySelector('video')?.currentTime || 0);

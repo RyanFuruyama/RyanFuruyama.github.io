@@ -1,32 +1,99 @@
-export const ballOptions = { variableSize: false, countLimited: false, ballLimit: 9, overlay: false, snap: false, particles: false };
+const defaultBallOptions = {
+  variableSize: false, countLimited: false, ballLimit: 9, overlay: false, snap: false, particles: false,
+  noiseAnimated: true, noiseMask: false, grainOpacity: null, pebbleOpacity: null, noiseFPS: null, noiseDensity: 30,
+};
+export const ballOptions = { ...defaultBallOptions };
+const numberRanges = {
+  ballLimit: [1, 20], grainOpacity: [0, 100], pebbleOpacity: [0, 100], noiseFPS: [2, 16], noiseDensity: [0, 100],
+};
+
+function normalizeOption(key, value) {
+  const range = numberRanges[key];
+  if (range && Number.isFinite(value)) return Math.min(range[1], Math.max(range[0], Math.round(value)));
+  if (!range && typeof value === 'boolean') return value;
+}
+
 try {
   const saved = JSON.parse(sessionStorage.getItem('portfolio-ball-options'));
   for (const key of Object.keys(ballOptions)) {
-    if (key === 'ballLimit') {
-      if (Number.isFinite(saved?.ballLimit)) ballOptions.ballLimit = Math.min(20, Math.max(1, Math.round(saved.ballLimit)));
-    } else if (typeof saved?.[key] === 'boolean') ballOptions[key] = saved[key];
+    ballOptions[key] = normalizeOption(key, key === 'noiseDensity' ? saved?.noiseDensity ?? saved?.maskDensity : saved?.[key]) ?? ballOptions[key];
   }
+  if (saved?.particles === undefined && saved?.noiseTexture === 'pebble') ballOptions.particles = true;
 } catch {}
 
 export function setBallOption(key, value) {
-  if (!(key in ballOptions)) return;
-  if (key === 'ballLimit') {
-    if (!Number.isFinite(value)) return;
-    value = Math.min(20, Math.max(1, Math.round(value)));
-  } else if (typeof value !== 'boolean') return;
+  if (!Object.hasOwn(ballOptions, key)) return;
+  value = normalizeOption(key, value);
+  if (value === undefined || value === ballOptions[key]) return;
   const previous = ballOptions[key];
   ballOptions[key] = value;
+  saveBallOptions();
+  document.dispatchEvent(new CustomEvent('portfolio-ball-options-change', { detail: { keys: [key], key, previous } }));
+}
+
+function saveBallOptions() {
   try { sessionStorage.setItem('portfolio-ball-options', JSON.stringify(ballOptions)); } catch {}
-  document.dispatchEvent(new CustomEvent('portfolio-ball-options-change', { detail: { key, previous } }));
+}
+
+function changedBallOptions() {
+  return Object.keys(defaultBallOptions).filter((key) => ballOptions[key] !== defaultBallOptions[key]);
+}
+
+export function hasCustomNoiseParameters() {
+  return ['grainOpacity', 'pebbleOpacity', 'noiseFPS', 'noiseDensity']
+    .some((key) => ballOptions[key] !== defaultBallOptions[key]);
+}
+
+export function resetBallOptions() {
+  const keys = changedBallOptions();
+  if (!keys.length) return;
+  Object.assign(ballOptions, defaultBallOptions);
+  saveBallOptions();
+  document.dispatchEvent(new CustomEvent('portfolio-ball-options-change', { detail: { keys } }));
+}
+
+// Existing texture strengths are shared across themes. Keep the defaults explicit
+// so a theme-specific tuning pass can use the same percentage conversion.
+const noiseDefaults = {
+  light: { grainOpacity: [25, 20], pebbleOpacity: [35, 19] },
+  dark: { grainOpacity: [25, 20], pebbleOpacity: [35, 19] },
+};
+
+function noiseDefault(key, theme) {
+  return noiseDefaults[theme][key][Number(ballOptions.overlay)];
+}
+
+export function noiseOpacity(key, theme) {
+  const value = ballOptions[key];
+  if (value === null) return noiseDefault(key, theme);
+  if (value === 0 || value === 100) return value;
+  return Math.min(99, value * noiseDefault(key, theme) / noiseDefault(key, 'light'));
+}
+
+export function setNoiseOpacity(key, theme, value) {
+  const displayed = Math.min(100, Math.max(0, Math.round(value)));
+  const base = displayed === 0 || displayed === 100 ? displayed
+    : Math.min(99, Math.max(1, displayed * noiseDefault(key, 'light') / noiseDefault(key, theme)));
+  setBallOption(key, base);
+}
+
+export function noiseRefreshRate() {
+  return ballOptions.noiseFPS ?? 6;
+}
+
+export function noiseDensity() {
+  return ballOptions.noiseMask ? ballOptions.noiseDensity : defaultBallOptions.noiseDensity;
 }
 
 export function defaultRadius(width) {
   return Math.min(110, Math.max(55, width * 0.2));
 }
 
+export const coarsePointerQuery = '(pointer: coarse)';
+
 export function variableSizingAvailable() {
   // Mobile contact-area sizing is paused until the physical-device issues are resolved.
-  return !matchMedia('(max-width: 800px), (pointer: coarse)').matches;
+  return !matchMedia(coarsePointerQuery).matches;
 }
 
 export function sizedRadius(width, height, { elapsed = 0 } = {}) {

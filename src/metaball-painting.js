@@ -1,5 +1,5 @@
 import { PaintingGame, BOARD_SIZE, FIELD_THRESHOLD, gamePalette, shapeNames, targetContour, targetContains, fieldAt, contribution } from './metaball-game.js?v=2';
-import { createMobileMetaballs } from './mobile-metaballs.js?v=4';
+import { createMobileMetaballs } from './mobile-metaballs.js?v=16';
 
 export function createMetaballPainting() {
   const game = new PaintingGame();

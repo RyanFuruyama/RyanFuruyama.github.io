@@ -33,28 +33,38 @@ export function createMobileMetaballs() {
       uniform vec4 shapes[64]; // center, radius, wobble
       uniform vec4 colors[64]; // RGB, outline-wave phase
       uniform vec2 rotations[64];
-      uniform float rippleScales[64];
+      uniform vec2 ballEffects[64]; // ripple scale, grain frame
       uniform float liquid;
       uniform float ripple;
       uniform float opacity;
-      uniform float grainFrame;
       uniform float grainAmount;
+      uniform float grainDensity;
       out vec4 outputColor;
-      float noise(vec2 point) {
+      float noise(vec2 point, float grainFrame) {
         vec3 p = fract(vec3(point.xyx) * .1031 + grainFrame * .013);
         p += dot(p, p.yzx + 33.33);
         return fract((p.x + p.y) * p.z);
+      }
+      float grainAt(vec2 point, float frame) {
+        vec2 pixel = floor(point * .65);
+        if (grainDensity < 1.0 && noise(pixel + vec2(127.0, 47.0), frame) >= grainDensity) return 0.0;
+        float fine = noise(pixel, frame) + noise(pixel + vec2(71.0, 113.0), frame) - 1.0;
+        float coarse = 2.0 * noise(floor(point * .4), frame) - 1.0;
+        return mix(coarse, fine, .5);
       }
       void main() {
         vec2 point = vec2(gl_FragCoord.x / resolution, viewport.y - gl_FragCoord.y / resolution);
         float field = 0.0;
         float strongest = 0.0;
+        float grainFrame = 0.0;
+        float nextStrongest = 0.0;
+        float nextFrame = 0.0;
         vec3 color = vec3(0.0);
         for (int i = 0; i < 64; i++) {
           if (i >= count) break;
           vec4 shape = shapes[i];
           vec2 delta = point - shape.xy;
-          float waveAmplitude = ripple * rippleScales[i];
+          float waveAmplitude = ripple * ballEffects[i].x;
           float support = 2.0 * shape.z + waveAmplitude;
           if (dot(delta, delta) > support * support * 1.1) continue;
           vec2 rotation = rotations[i];
@@ -75,7 +85,15 @@ export function createMobileMetaballs() {
           float base = max(0.0, 1.0 - normalized);
           float contribution = base * base * base;
           field += contribution;
-          strongest = max(strongest, contribution);
+          if (contribution > strongest) {
+            nextStrongest = strongest;
+            nextFrame = grainFrame;
+            strongest = contribution;
+            grainFrame = ballEffects[i].y;
+          } else if (contribution > nextStrongest) {
+            nextStrongest = contribution;
+            nextFrame = ballEffects[i].y;
+          }
           color += colors[i].rgb * contribution;
         }
         float surface = mix(strongest, field, liquid);
@@ -83,10 +101,13 @@ export function createMobileMetaballs() {
         float feather = max(fwidth(surface), .001);
         float edge = smoothstep(threshold - feather, threshold + feather, surface);
         if (field <= 0.0 || edge <= 0.0) { outputColor = vec4(0.0); return; }
-        vec2 pixel = floor(point * .65);
-        float fineGrain = noise(pixel) + noise(pixel + vec2(71.0, 113.0)) - 1.0;
-        float originalGrain = 2.0 * noise(floor(point * .4)) - 1.0;
-        float grain = mix(originalGrain, fineGrain, .5) * grainAmount;
+        float grain = 0.0;
+        if (grainAmount > 0.0) {
+          grain = grainAt(point, grainFrame);
+          float blend = max(0.0, nextStrongest / strongest - .5);
+          if (blend > 0.0 && grainFrame != nextFrame) grain = mix(grain, grainAt(point, nextFrame), blend);
+          grain *= grainAmount;
+        }
         outputColor = vec4(clamp(color / field + grain, 0.0, 1.0), opacity * edge);
       }
     `);
@@ -103,16 +124,17 @@ export function createMobileMetaballs() {
   }
   shaders.forEach((shader) => gl.deleteShader(shader));
   const uniforms = Object.fromEntries(['viewport', 'resolution', 'count', 'shapes[0]', 'colors[0]', 'rotations[0]',
-    'liquid', 'ripple', 'rippleScales[0]', 'opacity', 'grainFrame', 'grainAmount'].map((name) => [name, gl.getUniformLocation(program, name)]));
+    'liquid', 'ripple', 'ballEffects[0]', 'opacity', 'grainAmount', 'grainDensity'].map((name) => [name, gl.getUniformLocation(program, name)]));
   const shapes = new Float32Array(limit * 4);
   const colors = new Float32Array(limit * 4);
   const rotations = new Float32Array(limit * 2);
-  const rippleScales = new Float32Array(limit);
+  const ballEffects = new Float32Array(limit * 2);
   let lost = false;
   canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); lost = true; });
   // Fall back to the CPU path if a context is lost. A fresh page can retry GPU.
   return {
-    draw(ctx, circles, { width, height, now, liquid, ripple, rippleTime, motion, settings, particles, opacity, composite }) {
+    draw(ctx, circles, { width, height, now, liquid, ripple, rippleTime, motion, settings, opacity, composite,
+      grainFrame = motion ? 0 : Math.floor(now * settings.circleGrainFPS / 1000), grainAmount = settings.circleGrain, grainDensity = 1, perBallGrain = false }) {
       if (lost || gl.isContextLost() || circles.length > limit) return false;
       const resolution = Math.min(window.devicePixelRatio || 1, 1.5);
       const w = Math.ceil(width * resolution);
@@ -127,7 +149,8 @@ export function createMobileMetaballs() {
         circle.rgb ??= circle.color.split(',').map(Number);
         shapes.set([circle.renderX, circle.renderY, circle.renderRadius, wobble], i * 4);
         colors.set([...circle.rgb.map((channel) => channel / 255), circle.ripplePhase ?? circle.wobblePhase - rippleTime * Math.PI * 6], i * 4);
-        rippleScales[i] = circle.rippleScale ?? 1;
+        ballEffects[i * 2] = circle.rippleScale ?? 1;
+        ballEffects[i * 2 + 1] = perBallGrain ? circle.noiseFrame : grainFrame;
         rotations.set([Math.cos(rotation), Math.sin(rotation)], i * 2);
       }
       gl.viewport(0, 0, w, h);
@@ -138,12 +161,12 @@ export function createMobileMetaballs() {
       gl.uniform4fv(uniforms['shapes[0]'], shapes);
       gl.uniform4fv(uniforms['colors[0]'], colors);
       gl.uniform2fv(uniforms['rotations[0]'], rotations);
-      gl.uniform1fv(uniforms['rippleScales[0]'], rippleScales);
+      gl.uniform2fv(uniforms['ballEffects[0]'], ballEffects);
       gl.uniform1f(uniforms.liquid, liquid);
       gl.uniform1f(uniforms.ripple, ripple * settings.liquidRippleAmplitude);
       gl.uniform1f(uniforms.opacity, opacity);
-      gl.uniform1f(uniforms.grainFrame, motion ? 0 : Math.floor(now * settings.circleGrainFPS / 1000));
-      gl.uniform1f(uniforms.grainAmount, particles ? 0 : settings.circleGrain / 255);
+      gl.uniform1f(uniforms.grainAmount, grainAmount / 255);
+      gl.uniform1f(uniforms.grainDensity, grainDensity);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       ctx.save();
       ctx.globalCompositeOperation = composite;
