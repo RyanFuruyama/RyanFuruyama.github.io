@@ -161,7 +161,8 @@ function makeDial(unit, icon, { active, label, min, max, pixels, suffix = '', on
     const distance = drag.y - event.clientY;
     if (Math.abs(distance) >= 4) dragged = true;
     if (!dragged) return;
-    const value = Math.min(max, Math.max(min, drag.value + Math.round(distance / pixels)));
+    const stepDistance = pointerType === 'touch' ? pixels * 2 : pixels;
+    const value = Math.min(max, Math.max(min, drag.value + Math.round(distance / stepDistance)));
     if (value !== Math.round(read())) write(value);
   });
   function endDrag(event) {

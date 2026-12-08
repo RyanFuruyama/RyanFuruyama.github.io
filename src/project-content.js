@@ -83,7 +83,7 @@ export const caseStudies = {
         "height": 1736,
         "variants": [{ "src": "/public/work/supio-earlier-workspace-redacted.png", "width": 2958 }],
         "alt": "Earlier Supio case overview with the AI assistant embedded above case information",
-        "caption": "[redacted] the earlier workspace, built around a single case. I fixed the two \"Case info\" titles twice and someone kept reverting it! The redesign gave us a chance to level up our design polish."
+        "caption": "[redacted] the earlier workspace, built around a single case. I fixed the two \"Case info\" titles twice and someone kept reverting it! The redesign gave us a chance to level up our design polish"
       },
       {
         "type": "image",
@@ -91,7 +91,7 @@ export const caseStudies = {
         "width": 3218,
         "height": 1914,
         "alt": "Revised Supio workspace with firm navigation, a central AI composer, and case details on the right",
-        "caption": "the revised workspace, with firm-level chat and case details alongside it. We centered the interface and experience around the agent interaction entry point, and created a side panel file system for diving into individual cases, making it easy to drag any particular page or artifact into chat for context."
+        "caption": "the revised workspace, with firm-level chat and case details alongside it. We centered the interface and experience around the agent interaction entry point, and created a side panel file system for diving into individual cases, making it easy to drag any particular page or artifact into chat for context"
       },
       {
         "type": "heading",
@@ -229,15 +229,8 @@ export const caseStudies = {
         ],
         "width": 1168,
         "height": 642,
-        "alt": "Splice product interface"
-      },
-      {
-        "type": "heading",
-        "text": "preview in context"
-      },
-      {
-        "type": "paragraph",
-        "text": "To eliminate the gap between finding a sample we love, and learning whether it works in our song, all samples preview in key, at the right BPM, and most importantly, start playback on beat over your music. Users know instantly if a sample is working, and can fly through previews as their music continues to play."
+        "alt": "Splice product interface",
+        "caption": "Samples preview in key, at the right BPM, and on beat over your music. You can hear what works without stopping playback"
       },
       {
         "type": "image",
@@ -253,7 +246,8 @@ export const caseStudies = {
         ],
         "width": 1168,
         "height": 642,
-        "alt": "Splice product interface"
+        "alt": "Splice product interface",
+        "caption": "Search with Sound starts by dropping audio from the session into the Splice panel"
       },
       {
         "type": "heading",
@@ -264,70 +258,6 @@ export const caseStudies = {
         "text": "This is the flagship feature. Splice has developed musical compatibility AI, a service that can pair sound by how well they fit together. The tech was initially releasing in Create, a loop builder that uses a stack of samples as reference to find the next best layer. We asked if it might be possible to use that tech, CoSo, to sort long, filterable, lists of samples rather than finding one at a time. The machine learning team supported us with an API update before we launched. The end result is an AI assisted music making workflow that's highly user driven. Give it context and a job, and it delivers materials to inspire and fuel the next steps. It's a machine for getting unstuck; it drastically improves the speed of sample discovery, accuracy, and implementation."
       },
       {
-        "type": "image",
-        "variants": [
-          {
-            "src": "/public/work/case-studies/splice-30-640.webp",
-            "width": 640
-          },
-          {
-            "src": "/public/work/case-studies/splice-30-740.webp",
-            "width": 740
-          }
-        ],
-        "width": 740,
-        "height": 1740,
-        "alt": "Splice product interface"
-      },
-      {
-        "type": "image",
-        "variants": [
-          {
-            "src": "/public/work/case-studies/splice-31-640.webp",
-            "width": 640
-          },
-          {
-            "src": "/public/work/case-studies/splice-31-740.webp",
-            "width": 740
-          }
-        ],
-        "width": 740,
-        "height": 1740,
-        "alt": "Splice product interface"
-      },
-      {
-        "type": "image",
-        "variants": [
-          {
-            "src": "/public/work/case-studies/splice-32-640.webp",
-            "width": 640
-          },
-          {
-            "src": "/public/work/case-studies/splice-32-740.webp",
-            "width": 740
-          }
-        ],
-        "width": 740,
-        "height": 1740,
-        "alt": "Splice product interface"
-      },
-      {
-        "type": "image",
-        "variants": [
-          {
-            "src": "/public/work/case-studies/splice-33-640.webp",
-            "width": 640
-          },
-          {
-            "src": "/public/work/case-studies/splice-33-740.webp",
-            "width": 740
-          }
-        ],
-        "width": 740,
-        "height": 1740,
-        "alt": "Splice product interface"
-      },
-      {
         "type": "heading",
         "text": "the humble onboarding"
       },
@@ -336,93 +266,170 @@ export const caseStudies = {
         "text": "Our simple onboarding was the space where we iterated the most on design. One of our foundational design goals was to be minimalist and efficient, so we mostly avoided talking to the user elsewhere in the product. The onboarding is the crucial space to explain what this tool is for, what Splice is, and entice people to try it. More than anything, through many rounds of testing and feedback, we revised our language. For example, it took 6 months to land on Search with Sound as the phrase that made sense to testers! We learned that the more we tried to explain our features, the more confused people were. When we kept the copy simple most testers intuited how the tool worked correctly."
       },
       {
-        "type": "heading",
-        "text": "screens"
-      },
-      {
-        "type": "image",
-        "caption": "logged out homepage",
-        "variants": [
+        "type": "gallery",
+        "label": "Splice onboarding screens",
+        "images": [
           {
-            "src": "/public/work/case-studies/splice-37-640.webp",
-            "width": 640
+            "type": "image",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/splice-30-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/splice-30-740.webp",
+                "width": 740
+              }
+            ],
+            "width": 740,
+            "height": 1740,
+            "alt": "Splice product interface",
+            "caption": "welcome screen"
           },
           {
-            "src": "/public/work/case-studies/splice-37-740.webp",
-            "width": 740
-          }
-        ],
-        "width": 740,
-        "height": 1740,
-        "alt": "logged out homepage"
-      },
-      {
-        "type": "image",
-        "caption": "search panel",
-        "variants": [
-          {
-            "src": "/public/work/case-studies/splice-38-640.webp",
-            "width": 640
+            "type": "image",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/splice-31-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/splice-31-740.webp",
+                "width": 740
+              }
+            ],
+            "width": 740,
+            "height": 1740,
+            "alt": "Splice product interface",
+            "caption": "previewing sounds in context"
           },
           {
-            "src": "/public/work/case-studies/splice-38-740.webp",
-            "width": 740
-          }
-        ],
-        "width": 740,
-        "height": 1740,
-        "alt": "search panel"
-      },
-      {
-        "type": "image",
-        "caption": "regular search results",
-        "variants": [
-          {
-            "src": "/public/work/case-studies/splice-39-640.webp",
-            "width": 640
+            "type": "image",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/splice-32-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/splice-32-740.webp",
+                "width": 740
+              }
+            ],
+            "width": 740,
+            "height": 1740,
+            "alt": "Splice product interface",
+            "caption": "introducing Search with Sound"
           },
           {
-            "src": "/public/work/case-studies/splice-39-740.webp",
-            "width": 740
+            "type": "image",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/splice-33-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/splice-33-740.webp",
+                "width": 740
+              }
+            ],
+            "width": 740,
+            "height": 1740,
+            "alt": "Splice product interface",
+            "caption": "sounds included with Studio One"
           }
-        ],
-        "width": 740,
-        "height": 1740,
-        "alt": "regular search results"
+        ]
       },
       {
-        "type": "image",
-        "caption": "search with sound hover",
-        "variants": [
+        "type": "gallery",
+        "label": "additional Splice AI assistant screens",
+        "title": "additional screens",
+        "images": [
           {
-            "src": "/public/work/case-studies/splice-40-640.webp",
-            "width": 640
+            "type": "image",
+            "caption": "logged out homepage",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/splice-37-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/splice-37-740.webp",
+                "width": 740
+              }
+            ],
+            "width": 740,
+            "height": 1740,
+            "alt": "logged out homepage"
           },
           {
-            "src": "/public/work/case-studies/splice-40-740.webp",
-            "width": 740
-          }
-        ],
-        "width": 740,
-        "height": 1740,
-        "alt": "search with sound hover"
-      },
-      {
-        "type": "image",
-        "caption": "search with sound results",
-        "variants": [
-          {
-            "src": "/public/work/case-studies/splice-41-640.webp",
-            "width": 640
+            "type": "image",
+            "caption": "search panel",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/splice-38-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/splice-38-740.webp",
+                "width": 740
+              }
+            ],
+            "width": 740,
+            "height": 1740,
+            "alt": "search panel"
           },
           {
-            "src": "/public/work/case-studies/splice-41-740.webp",
-            "width": 740
+            "type": "image",
+            "caption": "regular search results",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/splice-39-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/splice-39-740.webp",
+                "width": 740
+              }
+            ],
+            "width": 740,
+            "height": 1740,
+            "alt": "regular search results"
+          },
+          {
+            "type": "image",
+            "caption": "search with sound hover",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/splice-40-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/splice-40-740.webp",
+                "width": 740
+              }
+            ],
+            "width": 740,
+            "height": 1740,
+            "alt": "search with sound hover"
+          },
+          {
+            "type": "image",
+            "caption": "search with sound results",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/splice-41-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/splice-41-740.webp",
+                "width": 740
+              }
+            ],
+            "width": 740,
+            "height": 1740,
+            "alt": "search with sound results"
           }
-        ],
-        "width": 740,
-        "height": 1740,
-        "alt": "search with sound results"
+        ]
       }
     ]
   },
@@ -431,7 +438,7 @@ export const caseStudies = {
     "blocks": [
       {
         "type": "headline",
-        "text": "building the instruments of tomorrow"
+        "text": "designing a playable subscription from launch to 2.0"
       },
       {
         "type": "heading",
@@ -439,7 +446,11 @@ export const caseStudies = {
       },
       {
         "type": "paragraph",
-        "text": "Output is a music company that creates various products that inspire and empower musicians. Mostly it's software instruments, but they also sell furniture. I handled UX for our instruments and website, and helped launch a first of its kind content subscription service/instrument called Arcade. Towards the end of my time I redesigned their web platform."
+        "text": "Output is a music company known for well designed, innovative products. Many songs you hear on the radio use at least one of their instruments. They also sell furniture. I handled UX for our instruments and website, and helped launch a first of its kind content subscription service/instrument called Arcade. Towards the end of my time I redesigned their web platform."
+      },
+      {
+        "type": "heading",
+        "text": "Arcade launch"
       },
       {
         "type": "heading",
@@ -455,11 +466,7 @@ export const caseStudies = {
       },
       {
         "type": "paragraph",
-        "text": "My first project at Output was a subscription/instrument called Arcade. Arcade combines a loop subscription service that provides fresh sounds daily with a web-connected loop-manipulating instrument that gets feature updates regularly."
-      },
-      {
-        "type": "paragraph",
-        "text": "At the time it was a novel concept. It had just become widely accessible to connect audio plugins to the cloud, and no one had done anything impressive with that technology before us. To my knowledge, Arcade was the first software synth to get regular over-the-air updates, unlocking the possibility to release, learn, and iterate in a fashion that had not yet penetrated the industry."
+        "text": "Arcade was my first project at Output. It was an early cloud-connected instrument that let musicians discover, play, and reshape an ever-growing library of sounds directly inside the plug-in. Subscribers got new loops every day."
       },
       {
         "type": "heading",
@@ -484,23 +491,8 @@ export const caseStudies = {
         "width": 995,
         "height": 620,
         "alt": "Output Arcade product interface",
-        "video": "/public/work/case-studies/output-11-995.mp4"
-      },
-      {
-        "type": "heading",
-        "text": "playing Arcade"
-      },
-      {
-        "type": "paragraph",
-        "text": "An overview gif of the various screens and UI of Arcade’s instrument section."
-      },
-      {
-        "type": "heading",
-        "text": "browsing content in Arcade"
-      },
-      {
-        "type": "paragraph",
-        "text": "A look at how musicians find and load new sounds in Arcade."
+        "video": "/public/work/case-studies/output-11-995.mp4",
+        "caption": "A walkthrough of Arcade’s instrument screens and controls"
       },
       {
         "type": "image",
@@ -517,147 +509,230 @@ export const caseStudies = {
         "width": 995,
         "height": 620,
         "alt": "Output Arcade product interface",
-        "video": "/public/work/case-studies/output-16-995.mp4"
+        "video": "/public/work/case-studies/output-16-995.mp4",
+        "caption": "Finding and loading new sounds in Arcade"
+      },
+      {
+        "type": "gallery",
+        "label": "additional screens from the Arcade launch",
+        "title": "additional screens from the Arcade launch",
+        "images": [
+          {
+            "type": "image",
+            "caption": "loop editing window",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/output-19-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/output-19-750.webp",
+                "width": 750
+              }
+            ],
+            "width": 750,
+            "height": 468,
+            "alt": "loop editing window"
+          },
+          {
+            "type": "image",
+            "caption": "modifier editing window",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/output-20-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/output-20-750.webp",
+                "width": 750
+              }
+            ],
+            "width": 750,
+            "height": 468,
+            "alt": "modifier editing window"
+          },
+          {
+            "type": "image",
+            "caption": "mixer and effects",
+            "trimTop": true,
+            "variants": [
+              {
+                "src": "/public/work/case-studies/output-21-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/output-21-750.webp",
+                "width": 750
+              }
+            ],
+            "width": 750,
+            "height": 469,
+            "alt": "mixer and effects"
+          },
+          {
+            "type": "image",
+            "caption": "modulation editor",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/output-22-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/output-22-750.webp",
+                "width": 750
+              }
+            ],
+            "width": 750,
+            "height": 468,
+            "alt": "modulation editor"
+          },
+          {
+            "type": "image",
+            "caption": "browser feed",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/output-23-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/output-23-750.webp",
+                "width": 750
+              }
+            ],
+            "width": 750,
+            "height": 468,
+            "alt": "browser feed"
+          },
+          {
+            "type": "image",
+            "caption": "browser: product lines",
+            "trimTop": true,
+            "variants": [
+              {
+                "src": "/public/work/case-studies/output-24-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/output-24-750.webp",
+                "width": 750
+              }
+            ],
+            "width": 750,
+            "height": 469,
+            "alt": "browser: product lines"
+          },
+          {
+            "type": "image",
+            "caption": "single product lines page",
+            "trimTop": true,
+            "variants": [
+              {
+                "src": "/public/work/case-studies/output-25-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/output-25-750.webp",
+                "width": 750
+              }
+            ],
+            "width": 750,
+            "height": 468,
+            "alt": "single product lines page"
+          }
+        ]
       },
       {
         "type": "heading",
-        "text": "screens"
+        "text": "2.0 redesign"
       },
       {
-        "type": "image",
-        "caption": "Arcade main page",
-        "variants": [
-          {
-            "src": "/public/work/case-studies/output-18-640.webp",
-            "width": 640
-          },
-          {
-            "src": "/public/work/case-studies/output-18-1400.webp",
-            "width": 1400
-          }
-        ],
-        "width": 1998,
-        "height": 1250,
-        "alt": "Arcade main page"
+        "type": "paragraph",
+        "text": "After we launched Arcade, we focused on improving browsing and getting more trialists to stick around. We used Amplitude to see what people did, and interviews, usability tests, and surveys to understand why."
       },
       {
-        "type": "image",
-        "caption": "loop editing window",
-        "variants": [
-          {
-            "src": "/public/work/case-studies/output-19-640.webp",
-            "width": 640
-          },
-          {
-            "src": "/public/work/case-studies/output-19-750.webp",
-            "width": 750
-          }
-        ],
-        "width": 750,
-        "height": 468,
-        "alt": "loop editing window"
+        "type": "paragraph",
+        "text": "One insight stood out. Arcade was often used to make a decent track a great one. One user described it as “sprinkles” at the end of production. Well, many musicians finish one, or fewer, songs a month. Churning trialists weren’t reaching for Arcade often enough to justify a monthly payment."
       },
       {
-        "type": "image",
-        "caption": "modifier editing window",
-        "variants": [
-          {
-            "src": "/public/work/case-studies/output-20-640.webp",
-            "width": 640
-          },
-          {
-            "src": "/public/work/case-studies/output-20-750.webp",
-            "width": 750
-          }
-        ],
-        "width": 750,
-        "height": 468,
-        "alt": "modifier editing window"
+        "type": "paragraph",
+        "text": "Our solution was to add a new use case by offering chromatic instruments alongside the loop player. In 2.0, you could get your initial ideas down with a chromatic instrument, then embellish later with the loop \"sprinkles\"."
       },
       {
-        "type": "image",
-        "caption": "mixer and effects",
-        "variants": [
-          {
-            "src": "/public/work/case-studies/output-21-640.webp",
-            "width": 640
-          },
-          {
-            "src": "/public/work/case-studies/output-21-750.webp",
-            "width": 750
-          }
-        ],
-        "width": 750,
-        "height": 469,
-        "alt": "mixer and effects"
+        "type": "paragraph",
+        "text": "We had to fully rebuild the product to accommodate the new sound engine and larger instrument files. I designed a progressive loading system that would bring the same level of quick and seamless interaction with cloud based content that our loops based content offered."
       },
       {
-        "type": "image",
-        "caption": "modulation editor",
-        "variants": [
-          {
-            "src": "/public/work/case-studies/output-22-640.webp",
-            "width": 640
-          },
-          {
-            "src": "/public/work/case-studies/output-22-750.webp",
-            "width": 750
-          }
-        ],
-        "width": 750,
-        "height": 468,
-        "alt": "modulation editor"
+        "type": "paragraph",
+        "text": "At the same time we’d figured out how to bring a React layer into our C++ environment, unlocking more modern front-end capabilities. So we embarked on a top to bottom redesign, and got to fix many subtle UX and UI issues we’d uncovered post launch. Among them: consolidating a universal search, reorganizing our IA to better match new user expectations, and integrating tutorial content."
       },
       {
-        "type": "image",
-        "caption": "browser feed",
-        "variants": [
+        "type": "gallery",
+        "label": "Arcade 2.0 screens",
+        "images": [
           {
-            "src": "/public/work/case-studies/output-23-640.webp",
-            "width": 640
+            "type": "image",
+            "caption": "Navigation was shifted to the left edge, and the keyboard was redone with a more minimalist approach",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/output-arcade-2-playable-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/output-arcade-2-playable-1200.webp",
+                "width": 1200
+              },
+              {
+                "src": "/public/work/case-studies/output-arcade-2-playable-1454.webp",
+                "width": 1454
+              }
+            ],
+            "width": 1454,
+            "height": 887,
+            "alt": "Arcade 2.0 playable surface with the Overture instrument and four macro controls"
           },
           {
-            "src": "/public/work/case-studies/output-23-750.webp",
-            "width": 750
-          }
-        ],
-        "width": 750,
-        "height": 468,
-        "alt": "browser feed"
-      },
-      {
-        "type": "image",
-        "caption": "browser: product lines",
-        "variants": [
-          {
-            "src": "/public/work/case-studies/output-24-640.webp",
-            "width": 640
+            "type": "image",
+            "caption": "We added smooth animated transitions between the instrument and the browser, and left a notch cut out so your loaded instrument always has a sense of being the foundational page",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/output-arcade-2-home-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/output-arcade-2-home-1200.webp",
+                "width": 1200
+              },
+              {
+                "src": "/public/work/case-studies/output-arcade-2-home-1456.webp",
+                "width": 1456
+              }
+            ],
+            "width": 1456,
+            "height": 891,
+            "alt": "Arcade 2.0 home showing the Future Perfect release and recommended kits"
           },
           {
-            "src": "/public/work/case-studies/output-24-750.webp",
-            "width": 750
+            "type": "image",
+            "caption": "Universal search, reorganized IA, and revised microcopy",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/output-arcade-2-search-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/output-arcade-2-search-1200.webp",
+                "width": 1200
+              },
+              {
+                "src": "/public/work/case-studies/output-arcade-2-search-1456.webp",
+                "width": 1456
+              }
+            ],
+            "width": 1456,
+            "height": 885,
+            "alt": "Arcade 2.0 search with filters, sampler kits, and a kit download preview"
           }
-        ],
-        "width": 750,
-        "height": 469,
-        "alt": "browser: product lines"
-      },
-      {
-        "type": "image",
-        "caption": "single product lines page",
-        "variants": [
-          {
-            "src": "/public/work/case-studies/output-25-640.webp",
-            "width": 640
-          },
-          {
-            "src": "/public/work/case-studies/output-25-750.webp",
-            "width": 750
-          }
-        ],
-        "width": 750,
-        "height": 468,
-        "alt": "single product lines page"
+        ]
       }
     ]
   },
@@ -666,7 +741,7 @@ export const caseStudies = {
     "blocks": [
       {
         "type": "headline",
-        "text": "empowering musicians and songwriters"
+        "text": "solo designing a 0 → 1 marketplace"
       },
       {
         "type": "heading",
@@ -674,7 +749,7 @@ export const caseStudies = {
       },
       {
         "type": "paragraph",
-        "text": "While working at TomatoShark, I designed an Etsy-like platform for music licensing. Music licensing is a process of granting rights to the use of copyrighted music for film, games, etc."
+        "text": "While working at TomatoShark, I designed an Etsy-like marketplace for music licensing. Music licensing is a process of granting rights to the use of copyrighted music for film, games, etc."
       },
       {
         "type": "heading",
@@ -682,7 +757,7 @@ export const caseStudies = {
       },
       {
         "type": "paragraph",
-        "text": "TomatoShark was a disruptor in the music licensing industry. We gave musicians tools to license directly to the end buyer, and built an online marketplace with fresh, original music, limitless potential, and flexible purchasing options for buyers."
+        "text": "TomatoShark was a disruptor in the music licensing industry. We built the first open, online marketplace where a musician could license directly to the end-user."
       },
       {
         "type": "heading",
@@ -690,15 +765,19 @@ export const caseStudies = {
       },
       {
         "type": "paragraph",
-        "text": "There's no easy way to get into music licensing for creators. If you're lucky enough to get a placement, it's not uncommon to get a bad deal. We saw an opportunity to provide safety, convenience, and guidance to both buyers and sellers in this industry."
+        "text": "There's no easy way to get into music licensing for creators. If you're lucky enough to get a placement, it's not uncommon to get a predatory deal. On the other side, someone makes an independent game or film and needs music. Where do they start? We saw an opportunity to provide safety, convenience, and guidance to both buyers and sellers in this industry."
       },
       {
         "type": "paragraph",
-        "text": "This was my introduction to design. There was no designer on the team, so I fell into that role in addition to my PM responsibilities. Over 2 years, I made a lot of mistakes, learned even more, and fell in love with design and product development."
+        "text": "This was my introduction to design. There was no designer on our tiny team, so I fell into that role in addition to my PM responsibilities. Over 2 years I took over leadership of the company, made many mistakes, and fell in love with product development."
       },
       {
         "type": "paragraph",
-        "text": "I conducted constant research to uncover pain points in the industry, and developed solutions to the problems I found. Behind the basic marketplace tools we created was a flexible, equitable contract system, and a complex, yet easy to use algorithm that helped our sellers price out any licensing scenario (from large placements in major blockbuster films to simple wedding videos)."
+        "text": "I conducted constant research to uncover pain points in the industry, and developed solutions to the problems I found. Behind the marketplace was a flexible contract system and a pricing tool that helped sellers figure out what to charge, from a wedding video to a placement in a blockbuster film."
+      },
+      {
+        "type": "paragraph",
+        "text": "We knew we'd found product-market fit when Grammy-winning musicians and sellers with established licensing businesses started signing up. They'd been looking for a tool like ours. We tracked seller and catalog growth against targets on our roadmap, and by the end we were blowing past both."
       },
       {
         "type": "heading",
@@ -710,7 +789,7 @@ export const caseStudies = {
       },
       {
         "type": "paragraph",
-        "text": "This included research, CX, UX, account tools, landing pages, and everything that goes into launching a web platform."
+        "text": "This included research, CX, UX, account management, marketing, and everything that goes into launching a marketplace startup."
       },
       {
         "type": "image",
@@ -775,52 +854,55 @@ export const caseStudies = {
         "video": "/public/work/case-studies/tomatoshark-21-1400.mp4"
       },
       {
-        "type": "heading",
-        "text": "screens"
-      },
-      {
-        "type": "image",
-        "variants": [
+        "type": "gallery",
+        "label": "TomatoShark screens",
+        "title": "screens",
+        "images": [
           {
-            "src": "/public/work/case-studies/tomatoshark-23-500.webp",
-            "width": 500
-          }
-        ],
-        "width": 500,
-        "height": 1533,
-        "alt": "TomatoShark product interface"
-      },
-      {
-        "type": "image",
-        "variants": [
-          {
-            "src": "/public/work/case-studies/tomatoshark-24-640.webp",
-            "width": 640
+            "type": "image",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/tomatoshark-23-500.webp",
+                "width": 500
+              }
+            ],
+            "width": 500,
+            "height": 1533,
+            "alt": "TomatoShark product interface"
           },
           {
-            "src": "/public/work/case-studies/tomatoshark-24-1000.webp",
-            "width": 1000
-          }
-        ],
-        "width": 1000,
-        "height": 1563,
-        "alt": "TomatoShark product interface"
-      },
-      {
-        "type": "image",
-        "variants": [
-          {
-            "src": "/public/work/case-studies/tomatoshark-25-640.webp",
-            "width": 640
+            "type": "image",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/tomatoshark-24-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/tomatoshark-24-1000.webp",
+                "width": 1000
+              }
+            ],
+            "width": 1000,
+            "height": 1563,
+            "alt": "TomatoShark product interface"
           },
           {
-            "src": "/public/work/case-studies/tomatoshark-25-1400.webp",
-            "width": 1400
+            "type": "image",
+            "variants": [
+              {
+                "src": "/public/work/case-studies/tomatoshark-25-640.webp",
+                "width": 640
+              },
+              {
+                "src": "/public/work/case-studies/tomatoshark-25-1400.webp",
+                "width": 1400
+              }
+            ],
+            "width": 1680,
+            "height": 1225,
+            "alt": "TomatoShark product interface"
           }
-        ],
-        "width": 1680,
-        "height": 1225,
-        "alt": "TomatoShark product interface"
+        ]
       }
     ]
   },

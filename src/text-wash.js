@@ -2,8 +2,8 @@
 const targets = [
   '.identity-copy h3 .home-link', '.identity-copy > p', '.about-copy p',
   '.resume-role p', '.resume-role h3', '.resume-heading h2',
-  '.section-label', '.work-intro', '.bits-hint', '.work-caption', '.work-detail', '.project-title',
-  '.project-hero-caption', '.case-section :is(h3, h4, p, li)', '.case-gallery figcaption',
+  '.section-label', '.work-intro', '.bits-hint', '.work-caption', '.work-caption-name', '.work-detail', '.project-title',
+  '.project-hero-caption', '.case-section :is(h3, h4, p, li)', ':is(.case-gallery, .case-carousel) figcaption', '.case-carousel-title',
 ].join(', ');
 const root = document.querySelector('main');
 function washText() {

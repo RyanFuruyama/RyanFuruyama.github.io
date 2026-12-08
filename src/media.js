@@ -67,19 +67,55 @@ export function createMediaManager({ root, reducedMotion }) {
       element.pause(); observer?.unobserve(element); videos.delete(element);
     }
   }
-  return { image, video, release, sync };
+  return { image, video, present, release, sync };
 }
 
-export function freezeMedia(source) {
+function present(element) {
+  if (element.tagName !== 'VIDEO' || !element.poster) return element;
+  const frame = document.createElement('span');
+  frame.className = 'video-stage';
+  frame.style.aspectRatio = `${element.width} / ${element.height}`;
+  const poster = document.createElement('img');
+  poster.className = 'video-stage-poster';
+  poster.src = element.poster;
+  poster.alt = '';
+  poster.draggable = false;
+  poster.style.objectFit = element.style.objectFit;
+  frame.append(element, poster);
+
+  let waitingForFrame = false;
+  function revealVideo() {
+    waitingForFrame = false;
+    if (!element.paused && !element.seeking && element.readyState >= 2) poster.remove();
+  }
+  function waitForFrame() {
+    if (waitingForFrame || poster.parentNode !== frame || element.paused || element.seeking) return;
+    waitingForFrame = true;
+    if (typeof element.requestVideoFrameCallback === 'function') element.requestVideoFrameCallback(revealVideo);
+    else requestAnimationFrame(() => requestAnimationFrame(revealVideo));
+  }
+  element.addEventListener('playing', waitForFrame);
+  element.addEventListener('seeked', waitForFrame);
+  element.addEventListener('error', () => frame.append(poster));
+  return frame;
+}
+
+export function freezeMedia(source, { captureFrame = true } = {}) {
   let result;
   if (source.tagName === 'VIDEO') {
-    if (source.readyState >= 2 && source.videoWidth && source.videoHeight) {
+    const showingPoster = source.parentElement?.querySelector('.video-stage-poster');
+    if (captureFrame && !showingPoster && source.readyState >= 2 && source.videoWidth && source.videoHeight) {
       const canvas = document.createElement('canvas');
       canvas.width = Math.min(1600, source.videoWidth);
       canvas.height = Math.round(source.videoHeight * canvas.width / source.videoWidth);
       try { canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height); result = canvas; } catch { /* Fall back to the poster. */ }
     }
-    if (!result) { result = document.createElement('img'); result.src = source.poster; }
+    if (!result) {
+      result = document.createElement('img');
+      result.src = source.poster;
+      result.width = source.width;
+      result.height = source.height;
+    }
   } else {
     result = source.cloneNode(); result.removeAttribute('srcset'); result.removeAttribute('sizes');
     result.src = source.currentSrc || source.src; result.loading = 'eager';

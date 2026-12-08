@@ -1,21 +1,21 @@
-import { createMediaManager, freezeMedia } from './media.js?v=5';
+import { createMediaManager, freezeMedia } from './media.js?v=7';
 import { mediaQueries, assetFrameSize } from './media-assets.js?v=5';
-import { renderCaseStudyContent } from './case-study.js?v=5';
+import { renderCaseStudyContent } from './case-study.js?v=20';
 import { createMetaballPainting } from './metaball-painting.js?v=6';
-import { createBitCard } from './bit-card.js?v=46';
+import { createBitCard } from './bit-card.js?v=50';
 import { attachBitSparkle } from './bit-sparkle.js?v=3';
 import { playProjectSparkle } from './project-sparkle.js?v=11';
 import { scheduleFrame } from './schedule.js?v=1';
 import { createHairTracker } from './hairtracker.js?v=6';
 import { workAssets } from './work-assets.js?v=26';
-import { caseStudies } from './project-content.js?v=31';
+import { caseStudies } from './project-content.js?v=59';
 
 const projects = [
-  { id: 'supio', title: 'Supio', video: 'supio-prototype', poster: '/public/work/supio-prototype-poster.png', width: 1600, height: 944, fit: 'contain', background: '#fff', alt: 'Supio prototype walkthrough exploring navigation and workspace panels', heroCaption: 'Design iteration for IA and product redesign to launch Supio agent.' },
-  { id: 'splice', title: 'Splice AI assistant', image: 'splice', header: { image: 'splice-studio-one', width: 3002, height: 1862, widths: [640, 1200, 1800, 3002], fit: 'contain', background: 'transparent', alt: 'Splice Search with Sound in Studio One, with an audio sample dragged into the Splice side panel' }, width: 1084, height: 1740, widths: [480, 800, 1084], fit: 'contain', background: 'transparent', alt: 'An audio sample being dragged into Splice search with sound' },
-  { id: 'output', title: 'Output Arcade', image: 'output-interface', width: 1900, height: 1786, widths: [640, 1200, 1800], fit: 'contain', background: 'transparent', header: { image: 'output-legacy-header', width: 1243, height: 1199, widths: [640, 1200, 1243], fit: 'cover', background: 'transparent', alt: 'Output Arcade Field of Sounds instrument artwork' }, alt: 'Output Arcade browser behind a pastel Drip instrument interface' },
-  { id: 'astra', title: 'unreleased synth', image: 'unreleased-synth', width: 3642, height: 1454, fit: 'contain', background: '#000', alt: 'Unreleased Astra Play synthesizer interface with envelope, FM, and filter controls' },
-  { id: 'tomatoshark', title: 'TomatoShark', image: 'tomatoshark-vinyl', width: 1536, height: 1024, widths: [640, 1200, 1536], header: { image: 'tomatoshark-header', width: 1500, height: 1249, widths: [640, 1200, 1500], background: '#000', alt: 'Browsing vinyl records in a record shop' }, fit: 'contain', background: 'transparent', alt: 'A pink TomatoShark record sleeve beside a translucent red vinyl record' },
+  { id: 'supio', title: 'Supio', summary: 'building agentic B2B SaaS for the legal industry', video: 'supio-prototype', poster: '/public/work/supio-prototype-poster.png', width: 1600, height: 944, fit: 'contain', background: '#fff', alt: 'Supio prototype walkthrough exploring navigation and workspace panels', heroCaption: 'Design iteration for IA and product redesign to launch Supio agent' },
+  { id: 'splice', title: 'Splice AI assistant', summary: 'inventing a sound discovery product for musicians', image: 'splice', header: { image: 'splice-studio-one', width: 3002, height: 1862, widths: [640, 1200, 1800, 3002], fit: 'contain', background: 'transparent', alt: 'Splice Search with Sound in Studio One, with an audio sample dragged into the Splice side panel' }, width: 1084, height: 1740, widths: [480, 800, 1084], fit: 'contain', background: 'transparent', alt: 'An audio sample being dragged into Splice search with sound' },
+  { id: 'output', title: 'Output Arcade', summary: 'Netflix for playable sounds', image: 'output-interface', width: 1900, height: 1786, widths: [640, 1200, 1800], fit: 'contain', background: 'transparent', header: { image: 'output-legacy-header', width: 1243, height: 1199, widths: [640, 1200, 1243], fit: 'cover', background: 'transparent', alt: 'Output Arcade Field of Sounds instrument artwork' }, alt: 'Output Arcade browser behind a pastel Drip instrument interface' },
+  { id: 'astra', title: 'unreleased synth', summary: 'teaching synth basics while plugging a new subscriber leak', image: 'unreleased-synth', width: 3642, height: 1454, fit: 'contain', background: '#000', alt: 'Unreleased Astra Play synthesizer interface with envelope, FM, and filter controls' },
+  { id: 'tomatoshark', title: 'TomatoShark', summary: 'building a novel marketplace from the ground up', image: 'tomatoshark-vinyl', width: 1536, height: 1024, widths: [640, 1200, 1536], header: { image: 'tomatoshark-header', width: 1500, height: 1249, widths: [640, 1200, 1500], background: '#000', alt: 'Browsing vinyl records in a record shop' }, fit: 'contain', background: 'transparent', alt: 'A pink TomatoShark record sleeve beside a translucent red vinyl record' },
 ];
 const playProjects = [
   { id: 'hairtracker', title: 'hairtracker', section: 'play', width: 1804, height: 1804 },
@@ -55,7 +55,7 @@ function setProjectMedia(project, startAt = 0) {
   } else if (project.id === 'metaball-painting') {
     paintingToy ||= createMetaballPainting();
     hero.replaceChildren(paintingToy.element);
-  } else hero.replaceChildren(projectMedia(project, true, startAt));
+  } else hero.replaceChildren(media.present(projectMedia(project, true, startAt)));
   renderCaseStudy(project.id);
 }
 function renderCaseStudy(id) {
@@ -213,6 +213,7 @@ let lockedUntil = 0;
 let navigationScrollDirection = 0;
 let indexScroll = 0;
 let transitionScroll;
+let finishProjectEntry;
 const viewStorageKey = 'portfolio-view';
 
 function saveView() {
@@ -269,6 +270,7 @@ function alignWorkToGrid() {
   const snappedLeft = mobile ? left : bounds.width / 2 + Math.round((preferredLeft - bounds.width / 2) / 24) * 24;
   stage.style.setProperty('--work-width', mobile ? '100%' : `${contentWidth}px`);
   stage.style.setProperty('--work-left', mobile ? '0px' : `${snappedLeft - left}px`);
+  stage.style.setProperty('--stage-left-padding', `${left}px`);
   stage.style.setProperty('--stage-right-padding', `${right}px`);
   stage.style.setProperty('--work-top', `${bounds.height / 2 + Math.ceil((top - bounds.height / 2) / 24) * 24}px`);
   layoutWorkAssets();
@@ -288,23 +290,35 @@ for (const project of [...projects, ...playProjects]) {
   const surface = document.createElement('span');
   surface.className = 'work-surface';
   surface.style.background = project.background || '';
-  const media = projectMedia(project);
-  if (media.tagName === 'IMG') {
+  const cardMedia = projectMedia(project);
+  if (cardMedia.tagName === 'IMG') {
     const updateMask = () => {
-      surface.style.setProperty('--work-mask', `url("${media.currentSrc || media.src}")`);
+      surface.style.setProperty('--work-mask', `url("${cardMedia.currentSrc || cardMedia.src}")`);
     };
-    surface.style.setProperty('--work-mask-fit', media.style.objectFit || 'cover');
-    media.addEventListener('load', updateMask);
+    surface.style.setProperty('--work-mask-fit', cardMedia.style.objectFit || 'cover');
+    cardMedia.addEventListener('load', updateMask);
     updateMask();
   }
-  surface.append(media);
+  surface.append(media.present(cardMedia));
   box.append(surface);
   const slot = document.createElement('span');
   slot.className = 'work-slot';
   slot.append(box);
   const label = document.createElement('span');
   label.className = 'work-caption';
-  label.textContent = project.title;
+  if (project.summary) {
+    const name = document.createElement('span');
+    name.className = 'work-caption-name';
+    name.textContent = project.title;
+    const summary = document.createElement('span');
+    summary.className = 'work-summary';
+    summary.id = `work-summary-${project.id}`;
+    summary.textContent = project.summary;
+    label.append(name, summary);
+    button.setAttribute('aria-describedby', summary.id);
+  } else {
+    label.textContent = project.title;
+  }
   button.append(slot, label);
   if (project.detail) {
     const detail = document.createElement('span');
@@ -325,8 +339,9 @@ for (const [assetIndex, asset] of workAssets.entries()) {
   const figure = document.createElement('figure');
   figure.className = 'work-asset';
   figure.dataset.asset = asset.id;
-  const assetMedia = projectMedia(asset, false, 0, nativeScroll.matches);
-  if (assetMedia.tagName === 'IMG') assetMedia.sizes = '(max-width: 800px) calc(100vw - 40px), 600px';
+  const element = projectMedia(asset, false, 0, nativeScroll.matches);
+  if (element.tagName === 'IMG') element.sizes = '(max-width: 800px) calc(100vw - 40px), 600px';
+  const assetMedia = media.present(element);
   const frame = document.createElement('div');
   frame.className = 'work-asset-frame';
   const croppedHeight = asset.height - (asset.cropTop || 0) - (asset.cropBottom || 0);
@@ -415,7 +430,7 @@ function setView(next, animate = true) {
   playNav?.removeAttribute('aria-current');
   aboutNav.removeAttribute('aria-current');
   const activeSection = next === 'project' ? selected?.project.section || 'work' : next;
-  if (activeSection === 'work') nav.setAttribute('aria-current', 'page');
+  if (next === 'work') nav.setAttribute('aria-current', 'page');
   if (activeSection === 'play') playNav?.setAttribute('aria-current', 'page');
   if (next === 'about') aboutNav.setAttribute('aria-current', 'page');
   scrollTotal = 0;
@@ -445,53 +460,134 @@ function snapshotPage() {
   const copy = stage.cloneNode(false);
   // Mobile snapshots no longer match the live stage's padding rule.
   if (nativeScroll.matches) copy.style.paddingTop = getComputedStyle(stage).paddingTop;
-  for (const child of stage.children) {
-    if (!child.hidden) copy.append(child.cloneNode(true));
-  }
   copy.classList.add('page-snapshot');
   copy.setAttribute('aria-hidden', 'true');
   copy.inert = true;
-  copy.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
-  // Hidden views never contribute pixels to the transition. In particular,
-  // don't draw every gallery video into a canvas while leaving a project.
-  copy.querySelectorAll('[hidden]').forEach((element) => element.remove());
-  const originals = [...stage.querySelectorAll('video')].filter((video) => !video.closest('[hidden]'));
-  copy.querySelectorAll('video').forEach((video, i) => video.replaceWith(freezeMedia(originals[i])));
+  const top = scrollPosition();
+  const stickyGrid = document.documentElement.classList.contains('sticky-grid-test');
+  if (stickyGrid) copy.style.setProperty('--snapshot-document-top', `${top}px`);
   main.append(copy);
-  copy.scrollTop = scrollPosition();
+  const bounds = copy.getBoundingClientRect();
+  const content = document.createElement('div');
+  for (const child of stage.children) {
+    if (!child.hidden) content.append(child.cloneNode(true));
+  }
+  content.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
+  content.querySelectorAll('[hidden]').forEach((element) => element.remove());
+  // Preserve embed layout without mounting a second live player.
+  content.querySelectorAll('iframe').forEach((frame) => {
+    const placeholder = document.createElement('div');
+    placeholder.className = frame.className;
+    placeholder.style.cssText = frame.style.cssText;
+    frame.replaceWith(placeholder);
+  });
+  const originals = [...stage.querySelectorAll('video')].filter((video) => !video.closest('[hidden]'));
+  content.querySelectorAll('video').forEach((video, i) => {
+    const position = originals[i].getBoundingClientRect();
+    const captureFrame = position.bottom > bounds.top && position.top < bounds.bottom;
+    const poster = video.parentElement.querySelector('.video-stage-poster');
+    video.replaceWith(freezeMedia(originals[i], { captureFrame }));
+    poster?.remove();
+  });
+  const galleries = [...stage.querySelectorAll('.case-carousel-track')].filter((track) => !track.closest('[hidden]'));
+  if (stickyGrid) {
+    // Keep the visible slice in a non-scrolling paint clip while it moves.
+    // Safari can expose content outside an overflow scroller during a transform.
+    content.className = 'page-snapshot-content';
+    content.style.top = `${-top}px`;
+    copy.append(content);
+  } else {
+    copy.append(...content.childNodes);
+  }
+  copy.querySelectorAll('.case-carousel-track').forEach((track, i) => { track.scrollLeft = galleries[i].scrollLeft; });
+  if (stickyGrid) return copy;
+  if (nativeScroll.matches) {
+    // A full-height snapshot can have less scroll room than the live page
+    // when the toolbar is showing and the user is near the end of the page.
+    const missing = top - (copy.scrollHeight - copy.clientHeight);
+    if (missing > 0) {
+      copy.style.paddingBottom = `calc(${getComputedStyle(copy).paddingBottom} + ${Math.ceil(missing)}px)`;
+    }
+  }
+  copy.scrollTop = top;
   return copy;
 }
 
+async function prepareOutgoingPage() {
+  const copy = snapshotPage();
+  if (!copy || view !== 'work' || !nativeScroll.matches) return copy;
+  // Paint the outgoing layer before replacing the live work list and its video.
+  copy.style.willChange = 'transform';
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  return copy;
+}
+
+function pageSlideOffset(direction) {
+  return nativeScroll.matches ? `calc(${direction} * var(--page-slide-height))` : `${direction * 100}%`;
+}
+
 function exitPage(copy, direction = -1, duration = 800) {
-  if (!copy) return Promise.resolve();
+  if (!copy || reduced.matches) {
+    copy?.remove();
+    return Promise.resolve();
+  }
   // Anchor the outgoing snapshot after the destination's scroll has been restored.
   // Safari can repaint its toolbar when a viewport-fixed snapshot appears.
-  if (document.documentElement.classList.contains('sticky-grid-test')) {
+  const stickyGrid = document.documentElement.classList.contains('sticky-grid-test');
+  if (stickyGrid) {
     copy.style.setProperty('--snapshot-document-top', `${scrollPosition()}px`);
   }
-  return copy.animate([{ transform: 'translateY(0)' }, { transform: nativeScroll.matches ? `translateY(${direction * innerHeight}px)` : `translateY(${direction * 100}%)` }],
+  const offset = stickyGrid && nativeScroll.matches && direction > 0
+    ? 'calc(var(--page-slide-height) + 60px)'
+    : pageSlideOffset(direction);
+  return copy.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${offset})` }],
     { duration, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards' }).finished
     .catch(() => {}).finally(() => copy.remove());
 }
 
-function slidePage(outgoing, direction = -1) {
-  if (reduced.matches) return Promise.resolve();
-  const offset = nativeScroll.matches ? `${-direction * innerHeight}px` : `${-direction * 100}%`;
+async function slidePage(outgoing, direction = -1) {
+  if (reduced.matches) return exitPage(outgoing, direction);
+  const incomingSnapshot = nativeScroll.matches && direction > 0 ? snapshotPage() : null;
+  const incomingPage = incomingSnapshot || stage;
+  if (incomingSnapshot) {
+    incomingSnapshot.classList.add('page-snapshot-incoming');
+    stage.style.visibility = 'hidden';
+  }
   const options = { duration: 800, easing: 'cubic-bezier(.65,0,.25,1)' };
-  return Promise.all([
-    stage.animate([{ transform: `translateY(${offset})` }, { transform: 'translateY(0)' }], options).finished,
-    exitPage(outgoing, direction),
-  ]).catch(() => {});
+  const incoming = [{ transform: `translateY(${pageSlideOffset(-direction)})` }, { transform: 'translateY(0)' }];
+  if (nativeScroll.matches && !incomingSnapshot) {
+    // Use the same full-height slice for both pages, even while the toolbar moves.
+    const bounds = stage.getBoundingClientRect();
+    const bottom = `max(0px, calc(${bounds.bottom}px - var(--page-slide-height)))`;
+    stage.style.clipPath = `inset(${Math.max(0, -bounds.top)}px 0 ${bottom} 0)`;
+  }
+  const entry = incomingPage.animate(incoming, incomingSnapshot ? { ...options, fill: 'both' } : options);
+  const exit = exitPage(outgoing, direction);
+  if (nativeScroll.matches && view === 'project') {
+    const [outgoingAnimation] = outgoing?.getAnimations() || [];
+    finishProjectEntry = () => {
+      entry.finish();
+      outgoingAnimation?.finish();
+    };
+  }
+  try {
+    await Promise.allSettled([entry.finished, exit]);
+  } finally {
+    finishProjectEntry = undefined;
+    incomingSnapshot?.remove();
+    stage.style.removeProperty('visibility');
+    stage.style.removeProperty('clip-path');
+  }
 }
 
 async function openProject(project, card) {
   if (busy || view !== (project.section || 'work')) return;
-  busy = true;
+  setTransitionBusy(true);
   selected = { project, card };
   indexScroll = scrollPosition();
   const box = card.querySelector('.work-box');
   box.querySelector('.work-sparkle')?.remove();
-  const outgoing = snapshotPage();
+  const outgoing = await prepareOutgoingPage();
   title.textContent = project.title;
   setProjectMedia(project, box.querySelector('video')?.currentTime || 0);
   setView('project');
@@ -499,15 +595,14 @@ async function openProject(project, card) {
   transitionScroll = scrollPosition();
   await slidePage(outgoing);
   (project.id === 'hairtracker' ? hairToy.element.querySelector('.hair-title') : project.id === 'metaball-painting' ? paintingToy.element.querySelector('.paint-title') : title).focus({ preventScroll: true });
-  transitionScroll = undefined;
-  busy = false;
+  setTransitionBusy(false);
   lockedUntil = performance.now() + 450;
   saveView();
 }
 
 async function goBack(focusReturn = false) {
   if (busy || view === 'home') return;
-  busy = true;
+  setTransitionBusy(true);
   const returningProject = view === 'project';
   if (returningProject) {
     const outgoing = snapshotPage();
@@ -520,8 +615,7 @@ async function goBack(focusReturn = false) {
   } else {
     await transitionHome(focusReturn);
   }
-  transitionScroll = undefined;
-  busy = false;
+  setTransitionBusy(false);
   lockedUntil = performance.now() + (returningProject && nativeScroll.matches ? 250 : 850);
   saveView();
 }
@@ -529,7 +623,7 @@ async function goBack(focusReturn = false) {
 async function transitionHome(focusReturn = false) {
   const outgoing = snapshotPage();
   setView('home');
-  if (!reduced.matches) await exitPage(outgoing, 1, 800);
+  await exitPage(outgoing, 1, 800);
   main.classList.remove('is-page-sliding');
   if (focusReturn) nav.focus({ preventScroll: true });
   else if (stage.contains(document.activeElement)) document.activeElement.blur();
@@ -538,10 +632,9 @@ async function transitionHome(focusReturn = false) {
 async function showHome(event) {
   event.preventDefault();
   if (busy || view === 'home') return;
-  busy = true;
+  setTransitionBusy(true);
   await transitionHome();
-  transitionScroll = undefined;
-  busy = false;
+  setTransitionBusy(false);
   lockedUntil = performance.now() + 850;
   saveView();
 }
@@ -550,15 +643,15 @@ document.querySelectorAll('.home-link').forEach((link) => link.addEventListener(
 async function showWork(next = 'work') {
   if (busy || view === next) return;
   const fromHome = view === 'home';
-  const outgoing = fromHome ? null : snapshotPage();
-  busy = true;
+  setTransitionBusy(true);
+  const outgoing = fromHome ? null : await prepareOutgoingPage();
   if (!reduced.matches && fromHome) main.classList.add('is-page-sliding');
   setView(next);
   setScrollPosition(0);
+  transitionScroll = scrollPosition();
   await slidePage(outgoing);
   main.classList.remove('is-page-sliding');
-  transitionScroll = undefined;
-  busy = false;
+  setTransitionBusy(false);
   lockedUntil = performance.now() + 850;
   saveView();
 }
@@ -608,25 +701,56 @@ window.addEventListener('wheel', (event) => {
 }, { passive: false });
 
 let touchY;
+let touchStartX;
+let touchStartY;
 let touchStartedAtTop;
+function setTransitionBusy(active) {
+  busy = active;
+  transitionScroll = active ? scrollPosition() : undefined;
+  document.documentElement.classList.toggle('is-navigating', active);
+  touchY = undefined;
+}
+
 window.addEventListener('touchstart', (event) => {
-  if (event.target.closest('.identity-controls, .mobile-ball-controls, .mobile-header, .hairtracker, .metaball-painting')) { touchY = undefined; return; }
+  if (busy || event.target.closest('.identity-controls, .mobile-ball-controls, .mobile-header, .hairtracker, .metaball-painting, .case-carousel-track')) { touchY = undefined; return; }
   touchY = event.touches.length === 1 ? event.touches[0].clientY : undefined;
+  touchStartX = event.touches[0]?.clientX;
+  touchStartY = touchY;
   touchStartedAtTop = scrollPosition() <= 1;
   scrollTotal = 0;
 }, { passive: true });
 window.addEventListener('touchmove', (event) => {
-  if (busy && event.touches.length === 1) { if (event.cancelable) event.preventDefault(); return; }
+  if (busy && event.touches.length === 1) {
+    if (!finishProjectEntry && event.cancelable) event.preventDefault();
+    return;
+  }
   if (touchY === undefined || event.touches.length !== 1 || event.target.closest('.bottom-nav, .identity-controls, .mobile-ball-controls, .mobile-header, .hairtracker, .metaball-painting')) return;
   const y = event.touches[0].clientY;
   const delta = touchY - y;
   touchY = y;
+  if (nativeScroll.matches && view !== 'home') {
+    const down = y - touchStartY;
+    const across = Math.abs(event.touches[0].clientX - touchStartX);
+    if (down < -6 || across > Math.max(6, Math.abs(down)) || scrollPosition() > 1) {
+      touchStartedAtTop = false;
+    }
+    return;
+  }
   if (view !== 'home' && (delta > 0 || scrollPosition() > 1)) return;
-  if (nativeScroll.matches && view !== 'home' && !touchStartedAtTop) return;
-  if ((!nativeScroll.matches || view === 'home') && event.cancelable) event.preventDefault();
+  if (event.cancelable) event.preventDefault();
   scrollIntent(delta * 1.6);
 }, { passive: false });
-window.addEventListener('touchend', () => { touchY = undefined; }, { passive: true });
+window.addEventListener('touchend', (event) => {
+  if (touchY !== undefined && nativeScroll.matches && view !== 'home' && touchStartedAtTop && scrollPosition() <= 1) {
+    // Decide after the finger lifts so reading swipes stay native and the
+    // browser is no longer dragging the document when the slide begins.
+    const touch = event.changedTouches[0];
+    const down = touch.clientY - touchStartY;
+    if (down > Math.abs(touch.clientX - touchStartX)) scrollIntent(-down * 1.6);
+  }
+  touchY = undefined;
+}, { passive: true });
+window.addEventListener('touchcancel', () => { touchY = undefined; }, { passive: true });
 window.addEventListener('keydown', (event) => {
   if (event.target.closest('.metaball-painting') || event.target.closest('input, textarea, select') || event.altKey || event.metaKey || event.ctrlKey) return;
   if (event.key === 'Escape') { event.preventDefault(); goBack(true); }
@@ -643,7 +767,8 @@ function onPageScroll() {
   // Home is a gesture-controlled scene; don't scroll into empty document space.
   if (view === 'home' && scrollPosition() > .5) { setScrollPosition(0); return; }
   if (busy && transitionScroll !== undefined && Math.abs(scrollPosition() - transitionScroll) > .5) {
-    setScrollPosition(transitionScroll);
+    if (finishProjectEntry) finishProjectEntry();
+    else setScrollPosition(transitionScroll);
     return;
   }
   updateHeaderOnScroll();

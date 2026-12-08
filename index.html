@@ -4,12 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, shrink-to-fit=no" />
     <meta name="theme-color" content="#f7ece2" />
+    <script>
+      // Apply the same default as theme.js before the first paint.
+      if (matchMedia('(max-width: 800px), (pointer: coarse), (prefers-color-scheme: dark)').matches) {
+        document.documentElement.dataset.theme = 'dark';
+        document.querySelector('meta[name="theme-color"]').content = '#202320';
+      }
+    </script>
     <meta name="description" content="Ryan Furuyama’s portfolio, in progress." />
     <title>Ryan Furuyama — portfolio</title>
     <link rel="icon" type="image/svg+xml" href="/public/favicon.svg" />
     <link rel="preload" href="/public/fonts/ibm-plex-mono-400.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="/src/fonts.css?v=1" />
-    <link rel="stylesheet" href="/src/style.css?v=193" />
+    <link rel="stylesheet" href="/src/style.css?v=232" />
   </head>
   <body>
     <canvas id="graph-paper" aria-hidden="true"></canvas>
@@ -103,13 +110,13 @@
       <!-- <button type="button" class="play-nav">play</button> -->
       <button type="button" class="about-nav">about</button>
     </nav>
-    <script type="module" src="/src/text-wash.js?v=7"></script>
+    <script type="module" src="/src/text-wash.js?v=8"></script>
     <script type="module" src="/src/site-typography.js?v=9"></script>
     <script type="module" src="/src/theme.js?v=9"></script>
-    <script type="module" src="/src/grid.js?v=147"></script>
-    <script type="module" src="/src/ball-controls.js?v=62"></script>
+    <script type="module" src="/src/grid.js?v=148"></script>
+    <script type="module" src="/src/ball-controls.js?v=63"></script>
     <script type="module" src="/src/identity.js?v=7"></script>
     <script type="module" src="/src/resume-share.js?v=2"></script>
-    <script type="module" src="/src/work.js?v=193"></script>
+    <script type="module" src="/src/work.js?v=260"></script>
   </body>
 </html>

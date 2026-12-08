@@ -746,12 +746,8 @@ function alignIdentity() {
   if (!identity) return;
   const mobileHeader = document.querySelector('.mobile-header');
   const mobileLayout = matchMedia('(max-width: 800px), (pointer: coarse)').matches;
-  // The global nav keeps one safe-area anchor across mobile views. The home
-  // identity can still snap to the grid without moving the navigation with it.
-  if (mobileLayout && mobileHeader) {
-    const right = parseFloat(getComputedStyle(mobileHeader).paddingRight) || 16;
-    document.documentElement.style.setProperty('--nav-right', `${right}px`);
-  }
+  // Let CSS anchor mobile navigation before the canvas initializes.
+  if (mobileLayout) document.documentElement.style.removeProperty('--nav-right');
   if (mobileHeader && !mobileHeader.hidden && document.querySelector('main').dataset.view !== 'home') return;
   identity.style.removeProperty('--grid-top');
   identity.style.removeProperty('--grid-right');
