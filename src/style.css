@@ -653,9 +653,8 @@ main:not([data-view='home']) { touch-action: pan-y pinch-zoom; }
     clip-path: inset(0);
   }
   .page-snapshot-content { position: relative; display: flow-root; }
-  :root.is-navigating:not([data-view='project']),
-  :root.is-navigating:not([data-view='project']) main,
-  :root.is-navigating:not([data-view='project']) .work-stage { touch-action: none; }
+  :root.is-navigating[data-view='home'],
+  :root.is-navigating[data-view='home'] main { touch-action: none; }
 }
 
 .project-hero[data-project='astra'] { height: auto; min-height: 0; aspect-ratio: 3642 / 1454; border-radius: 8px; }

@@ -213,7 +213,7 @@ let lockedUntil = 0;
 let navigationScrollDirection = 0;
 let indexScroll = 0;
 let transitionScroll;
-let finishProjectEntry;
+let finishPageEntry;
 const viewStorageKey = 'portfolio-view';
 
 function saveView() {
@@ -563,9 +563,9 @@ async function slidePage(outgoing, direction = -1) {
   }
   const entry = incomingPage.animate(incoming, incomingSnapshot ? { ...options, fill: 'both' } : options);
   const exit = exitPage(outgoing, direction);
-  if (nativeScroll.matches && view === 'project') {
+  if (nativeScroll.matches) {
     const [outgoingAnimation] = outgoing?.getAnimations() || [];
-    finishProjectEntry = () => {
+    finishPageEntry = () => {
       entry.finish();
       outgoingAnimation?.finish();
     };
@@ -573,7 +573,7 @@ async function slidePage(outgoing, direction = -1) {
   try {
     await Promise.allSettled([entry.finished, exit]);
   } finally {
-    finishProjectEntry = undefined;
+    finishPageEntry = undefined;
     incomingSnapshot?.remove();
     stage.style.removeProperty('visibility');
     stage.style.removeProperty('clip-path');
@@ -691,9 +691,16 @@ function scrollIntent(delta) {
   scrollTotal = 0;
 }
 
+function usesNativeReadingScroll() {
+  return nativeScroll.matches && view !== 'home';
+}
+
 window.addEventListener('wheel', (event) => {
   if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-  if (busy) { event.preventDefault(); return; }
+  if (busy) {
+    if (!usesNativeReadingScroll()) event.preventDefault();
+    return;
+  }
   const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
   // Let the grid scroll naturally; only crossing its top boundary navigates back.
   if (view !== 'home' && (delta > 0 || scrollPosition() > 1)) return;
@@ -722,7 +729,7 @@ window.addEventListener('touchstart', (event) => {
 }, { passive: true });
 window.addEventListener('touchmove', (event) => {
   if (busy && event.touches.length === 1) {
-    if (!finishProjectEntry && event.cancelable) event.preventDefault();
+    if (!usesNativeReadingScroll() && event.cancelable) event.preventDefault();
     return;
   }
   if (touchY === undefined || event.touches.length !== 1 || event.target.closest('.bottom-nav, .identity-controls, .mobile-ball-controls, .mobile-header, .hairtracker, .metaball-painting')) return;
@@ -768,9 +775,13 @@ function onPageScroll() {
   // Home is a gesture-controlled scene; don't scroll into empty document space.
   if (view === 'home' && scrollPosition() > .5) { setScrollPosition(0); return; }
   if (busy && transitionScroll !== undefined && Math.abs(scrollPosition() - transitionScroll) > .5) {
-    if (finishProjectEntry) finishProjectEntry();
-    else setScrollPosition(transitionScroll);
-    return;
+    if (usesNativeReadingScroll()) {
+      // A reading gesture takes priority over the remaining slide animation.
+      finishPageEntry?.();
+    } else {
+      setScrollPosition(transitionScroll);
+      return;
+    }
   }
   updateHeaderOnScroll();
   clearTimeout(saveTimer);
