@@ -8,7 +8,7 @@ import { playProjectSparkle } from './project-sparkle.js?v=11';
 import { scheduleFrame } from './schedule.js?v=1';
 import { createHairTracker } from './hairtracker.js?v=6';
 import { workAssets } from './work-assets.js?v=26';
-import { caseStudies } from './project-content.js?v=59';
+import { caseStudies } from './project-content.js?v=60';
 
 const projects = [
   { id: 'supio', title: 'Supio', summary: 'building agentic B2B SaaS for the legal industry', video: 'supio-prototype', poster: '/public/work/supio-prototype-poster.png', width: 1600, height: 944, fit: 'contain', background: '#fff', alt: 'Supio prototype walkthrough exploring navigation and workspace panels', heroCaption: 'Design iteration for IA and product redesign to launch Supio agent' },

@@ -1025,7 +1025,7 @@ export const caseStudies = {
       },
       {
         "type": "paragraph",
-        "text": "I represented the grain engine with raindrops that changed orientation, direction, and density to match the core parameters, and for the wave table synth, a style of synthesis that morphs one wave form to another, I designed a basic representation of the core concept that morphed animated from one shape to another."
+        "text": "I represented the grain engine with raindrops that changed orientation, direction, and density to match the core parameters, and for the wave table synth, a style of synthesis that morphs one wave form to another, I designed a basic representation of the core concept that animated from one shape to another."
       },
       {
         "type": "image",
