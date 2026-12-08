@@ -623,6 +623,7 @@ async function goBack(focusReturn = false) {
 async function transitionHome(focusReturn = false) {
   const outgoing = snapshotPage();
   setView('home');
+  transitionScroll = 0;
   await exitPage(outgoing, 1, 800);
   main.classList.remove('is-page-sliding');
   if (focusReturn) nav.focus({ preventScroll: true });
