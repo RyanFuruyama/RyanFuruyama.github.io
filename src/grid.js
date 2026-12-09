@@ -30,7 +30,7 @@ const settings = {
   snapDuration: 500,
   circleOpacity: 0.38,
   overlayOpacity: 0.45,
-  lightOverlapOpacity: 0.36,
+  lightOverlapOpacity: 0.40,
   maskOpacityBoost: 1.35,
   circleHold: 1500,
   circleShrink: 700,
