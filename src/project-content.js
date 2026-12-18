@@ -1021,7 +1021,7 @@ export const caseStudies = {
       },
       {
         "type": "paragraph",
-        "text": "I explored analog subtractive, grain, sample, FM, and wavetable sources. For analog sounds, changing the number of sides and the smoothness of corners could move the shape from a circle to a square or a many-sided form. FM used pointed shapes that could shift between tight spikes and broader, smoother points. Both shape changes corresponded to the relative harshness and smoothness of the sound source."
+        "text": "I explored graphic representations of analog subtractive, grain, sample, FM, and wavetable sound sources. For analog sounds, changing the number of sides and the smoothness of corners could move the shape from a circle to a square or a many-sided form. FM used pointed shapes that could shift between tight spikes and broader, smoother points. Both shape changes corresponded to the relative harshness and smoothness of the sound source."
       },
       {
         "type": "paragraph",
@@ -1057,6 +1057,7 @@ export const caseStudies = {
         "type": "image",
         "width": 1520,
         "height": 2119,
+        "cropLeft": 486,
         "variants": [
           {
             "src": "/public/work/case-studies/astra-sample-explorations-original-640.webp",
@@ -1087,6 +1088,14 @@ export const caseStudies = {
         "type": "image",
         "width": 6728,
         "height": 4238,
+        "mobileImage": {
+          "width": 1600,
+          "height": 2527,
+          "variants": [
+            { "src": "/public/work/case-studies/astra-source-pairings-mobile-800.webp?v=2", "width": 800 },
+            { "src": "/public/work/case-studies/astra-source-pairings-mobile-1600.webp?v=2", "width": 1600 }
+          ]
+        },
         "variants": [
           {
             "src": "/public/work/case-studies/astra-source-pairings-original-640.webp",

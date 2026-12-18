@@ -1,7 +1,8 @@
-import { createParticleNoise, getParticleSettings } from './particle-noise.js?v=22';
-import { createGridTextWash } from './grid-text-wash.js?v=3';
-import { createMobileMetaballs } from './mobile-metaballs.js?v=16';
-import { ballOptions, defaultRadius, sizedRadius, contactRadius, touchDiameter, TouchSizeHistory, snapPoint, coarsePointerQuery, variableSizingAvailable, noiseOpacity, noiseRefreshRate, noiseDensity } from './ball-settings.js?v=26';
+import { createParticleNoise, getParticleSettings } from './particle-noise.js?v=24';
+import { createGridTextWash } from './grid-text-wash.js?v=13';
+import { createContrastInk } from './contrast-ink.js?v=1';
+import { createMobileMetaballs } from './mobile-metaballs.js?v=18';
+import { renderOptions as ballOptions, defaultRadius, sizedRadius, contactRadius, touchDiameter, TouchSizeHistory, snapPoint, coarsePointerQuery, variableSizingAvailable, noiseOpacity, noiseRefreshRate, noiseDensity } from './ball-settings.js?v=28';
 
 // All art direction lives here so the notebook pattern is easy to tune.
 const settings = {
@@ -34,6 +35,7 @@ const settings = {
   maskOpacityBoost: 1.35,
   circleHold: 1500,
   circleShrink: 700,
+  paintingShrink: 420,
   liquidTransitionDuration: 200,
   liquidOverlayDuration: 180,
   liquidRippleDuration: 630,
@@ -44,7 +46,7 @@ const settings = {
 
 const canvas = document.querySelector('#graph-paper');
 const ctx = canvas.getContext('2d');
-// On iOS, keep the complete animated background in sticky document content.
+// On iOS, keep the complete animated background in document content.
 // One canvas preserves the grid, paper, and metaballs’ original compositing.
 const stickyGridTest = CSS.supports('-webkit-touch-callout', 'none') &&
   matchMedia('(max-width: 800px), (pointer: coarse)').matches;
@@ -53,8 +55,33 @@ if (stickyGridTest) {
   const layer = document.createElement('div');
   layer.className = 'sticky-grid-layer'; layer.setAttribute('aria-hidden', 'true');
   document.body.prepend(layer); layer.append(canvas);
+  // Keep project backgrounds in document content under Safari's toolbar.
+  // Native scroll timelines also follow momentum scrolling between JS frames.
+  const nativeTimeline = CSS.supports('animation-timeline: scroll(root)');
+  function syncGridPosition() {
+    if (document.documentElement.dataset.view !== 'project') {
+      canvas.style.removeProperty('--grid-travel');
+      canvas.style.removeProperty('transform');
+      return;
+    }
+    if (nativeTimeline) {
+      const travel = Math.max(0, document.documentElement.scrollHeight - document.documentElement.clientHeight);
+      canvas.style.setProperty('--grid-travel', travel + 'px');
+    } else {
+      canvas.style.transform = `translate3d(0, ${window.scrollY}px, 0)`;
+    }
+  }
+  if (nativeTimeline) {
+    new ResizeObserver(syncGridPosition).observe(document.body);
+    window.addEventListener('resize', syncGridPosition);
+  } else {
+    window.addEventListener('scroll', syncGridPosition, { passive: true });
+  }
+  document.addEventListener('portfolio-view-change', syncGridPosition);
+  syncGridPosition();
 }
 const gridCtx = ctx;
+const updateContrastInk = createContrastInk(canvas, () => circleBounds(ballOptions.overlay ? 0 : 1));
 const drawTextWash = createGridTextWash(() => { if (motion.matches) restart(); });
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const mobileRendering = matchMedia('(max-width: 600px), (pointer: coarse)');
@@ -63,12 +90,15 @@ let height = 0;
 let accents = [];
 let crosses = [];
 let dots = [];
-const circles = [];
+const backgroundCircles = [];
+let circles = backgroundCircles;
+let painting;
 const blobCanvas = document.createElement('canvas');
 const blobCtx = blobCanvas.getContext('2d');
 let liquidTransition = { from: ballOptions.overlay ? 0 : 1, to: ballOptions.overlay ? 0 : 1, start: 0 };
 
 function liquidity(now) {
+  if (painting) return 1;
   if (motion.matches) return liquidTransition.to;
   const toOverlay = liquidTransition.to === 0;
   const duration = toOverlay ? settings.liquidOverlayDuration : settings.liquidTransitionDuration;
@@ -88,6 +118,7 @@ function rippleProfile() {
 }
 
 function liquidRipple(now, durationScale = 1) {
+  if (painting) return 0;
   if (motion.matches || liquidTransition.to !== 1 || liquidTransition.from >= 1) return 0;
   const time = (now - liquidTransition.start - settings.liquidRippleDelay) / (settings.liquidRippleDuration * durationScale);
   if (time <= 0 || time >= 1) return 0;
@@ -105,19 +136,7 @@ const pebbleTiles = new WeakMap();
 const particleLayer = document.createElement('canvas');
 const particleContext = particleLayer.getContext('2d');
 
-function prepareParticleLayer(liquid) {
-  // The texture is generated at CSS-pixel scale, so a Retina mask adds bandwidth
-  // without adding texture detail. Desktop retains its higher-resolution mask.
-  const layerWidth = mobileRendering.matches ? Math.ceil(width) : canvas.width;
-  const layerHeight = mobileRendering.matches ? Math.ceil(height) : canvas.height;
-  const scaleX = layerWidth / width;
-  const scaleY = layerHeight / height;
-  if (particleLayer.width !== layerWidth || particleLayer.height !== layerHeight) {
-    particleLayer.width = layerWidth;
-    particleLayer.height = layerHeight;
-  }
-  particleContext.setTransform(scaleX, 0, 0, scaleY, 0, 0);
-
+function circleBounds(liquid) {
   let left = width, top = height, right = 0, bottom = 0;
   for (const circle of circles) {
     const radius = circle.renderRadius;
@@ -133,7 +152,25 @@ function prepareParticleLayer(liquid) {
   const w = Math.min(width, Math.ceil(right)) - x;
   const h = Math.min(height, Math.ceil(bottom)) - y;
   if (w <= 0 || h <= 0) return null;
+  return { x, y, w, h };
+}
 
+function prepareParticleLayer(liquid) {
+  // The texture is generated at CSS-pixel scale, so a Retina mask adds bandwidth
+  // without adding texture detail. Desktop retains its higher-resolution mask.
+  const layerWidth = mobileRendering.matches ? Math.ceil(width) : canvas.width;
+  const layerHeight = mobileRendering.matches ? Math.ceil(height) : canvas.height;
+  const scaleX = layerWidth / width;
+  const scaleY = layerHeight / height;
+  if (particleLayer.width !== layerWidth || particleLayer.height !== layerHeight) {
+    particleLayer.width = layerWidth;
+    particleLayer.height = layerHeight;
+  }
+  particleContext.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+
+  const bounds = circleBounds(liquid);
+  if (!bounds) return null;
+  const { x, y, w, h } = bounds;
   particleContext.clearRect(x, y, w, h);
   particleContext.save();
   particleContext.beginPath();
@@ -147,6 +184,7 @@ const noiseContext = noiseLayer.getContext('2d');
 const noiseStamp = document.createElement('canvas');
 const stampContext = noiseStamp.getContext('2d');
 let noiseLayerState;
+let paintPebbles;
 
 function drawNoiseStamp(circle, bounds, liquid, mask, density) {
   const { x, y, w, h } = bounds;
@@ -164,7 +202,13 @@ function drawNoiseStamp(circle, bounds, liquid, mask, density) {
   stampContext.save();
   // Keep the repeating texture aligned to the page while the ball moves.
   stampContext.translate(-left, -top);
-  if (ballOptions.particles) {
+  if (ballOptions.particles && painting && mobileRendering.matches) {
+    // Generate one tile per refresh, sampling a different offset for each mark.
+    paintPebbles ??= createParticleNoise(stampContext);
+    const pattern = paintPebbles(circle.noiseFrame - circle.noiseSeed, mask, density);
+    pattern.setTransform(new DOMMatrix().translate(circle.noiseSeed, circle.noiseSeed * 17));
+    stampContext.fillStyle = pattern;
+  } else if (ballOptions.particles) {
     let pebbleTile = pebbleTiles.get(circle);
     if (!pebbleTile) {
       pebbleTile = createParticleNoise(stampContext);
@@ -264,8 +308,9 @@ const contactReadings = { event: 'waiting for a touch', touch: '—', pointer: '
 let diagnosticTime = 0;
 let releasedBall;
 let baseInk = settings.ink.split(',').map(Number);
-let darkTheme = false;
+let darkTheme = false, paperColor;
 function syncTheme() {
+  paperColor = getComputedStyle(document.documentElement).getPropertyValue('--page-background').trim();
   darkTheme = document.documentElement.dataset.theme === 'dark';
   settings.ink = darkTheme ? '210, 135, 120' : '167, 58, 53';
   settings.hoverInk = darkTheme ? [162, 184, 135] : [94, 117, 69];
@@ -350,33 +395,250 @@ function spinAccent(x, y) {
   accent.start = now;
 }
 
-function addCircle(x, y, radius = defaultRadius(width)) {
+function circleTravel(phase) {
+  return phase < 0.25 ? phase * (16 / 7)
+    : 1 - (3 / 7) * ((1 - phase) / 0.75) ** 4;
+}
+
+function addCircle(x, y, radius = defaultRadius(width), mark) {
   const originalX = x;
   const originalY = y;
-  ({ x, y } = placePoint(x, y));
+  if (!mark) ({ x, y } = placePoint(x, y));
   const margin = radius * 1.15 + 4;
   const edge = Math.floor(Math.random() * 4);
   const startX = edge === 0 ? -margin : edge === 1 ? width + margin : x;
   const startY = edge === 2 ? -margin : edge === 3 ? height + margin : y;
-  const start = performance.now();
-  circles.push({ startX, startY, x, y, originalX, originalY, radius, wobblePhase: Math.random() * Math.PI * 2, start,
+  // Lock travel time at launch so tuning cannot rewind a ball already in flight.
+  const duration = mark ? painting.tuning.flight : settings.circleDuration;
+  const start = performance.now() - (mark?.starter ? duration : 0);
+  circles.push({ mark, duration, startX, startY, x, y, originalX, originalY, radius, wobblePhase: Math.random() * Math.PI * 2, start,
     noiseSeed: Math.floor(Math.random() * 4096), noiseFrame: 0,
     group: { shrinkAt: start + settings.circleDuration + settings.circleHold },
     color: settings.circleColors[Math.floor(Math.random() * settings.circleColors.length)] });
+  if (mark) return;
   if (ballOptions.countLimited) enforceBallLimit(start);
   else if (circles.length > 30) circles.shift();
 }
 
+// Only the target and scoring use board coordinates. All placed marks use
+// the same flight, palette, liquid field and noise as the homepage.
+export function createPaintingLayer(board, units, tuning, about, mobileLayout) {
+  const marks = [];
+  const paragraphs = Array.from(about.querySelectorAll('p'), p => p.textContent);
+  let help;
+  let needsProjection = true;
+  function bounds() {
+    const rect = board.getBoundingClientRect();
+    return { left: rect.left, top: rect.top - canvasTop(), scale: rect.width / units };
+  }
+  function position(mark, box) {
+    return { x: box.left + mark.x * box.scale, y: box.top + mark.y * box.scale };
+  }
+  function invalidate() {
+    needsProjection = true;
+    if (motion.matches && painting === layer) restart();
+  }
+  const layer = {
+    tuning,
+    start() {
+      painting = layer;
+      sizePreview.classList.add('paint-preview');
+      circles = marks;
+      Object.assign(ballOptions, { overlay: false, variableSize: true });
+      window.addEventListener('scroll', invalidate, true);
+      window.visualViewport?.addEventListener('resize', invalidate);
+      invalidate();
+    },
+    stop() {
+      if (painting !== layer) return;
+      window.removeEventListener('scroll', invalidate, true);
+      window.visualViewport?.removeEventListener('resize', invalidate);
+      painting = undefined;
+      circles = backgroundCircles;
+      delete ballOptions.overlay;
+      delete ballOptions.variableSize;
+      sizePreview.hidden = true;
+      sizePreview.classList.remove('paint-preview');
+      sizePreview.style.removeProperty('transform');
+      sizePreview.style.removeProperty('opacity');
+      sizePreview.style.removeProperty('border-radius');
+      if (motion.matches) restart();
+    },
+    aim(x, y) {
+      const box = bounds();
+      const point = placePoint(box.left + x * box.scale, box.top + y * box.scale);
+      return { x: (point.x - box.left) / box.scale, y: (point.y - box.top) / box.scale };
+    },
+    undo(mark) {
+      if (motion.matches) return;
+      const circle = marks.find(item => item.mark === mark);
+      if (circle) circle.retireAt = performance.now();
+    },
+    sync(balls, finalStrength) {
+      if (painting !== layer) return;
+      // Undone balls finish shrinking independently of any replacement throws.
+      let shared = 0;
+      let changed = false;
+      for (let i = marks.length - 1; i >= 0; i--) {
+        if (marks[i].retireAt !== undefined && !motion.matches) continue;
+        if (balls.includes(marks[i].mark)) shared++;
+        else {
+          marks.splice(i, 1);
+          changed = true;
+        }
+      }
+      if (!changed && shared === balls.length) return;
+      if (shared < balls.length) {
+        const box = bounds();
+        for (const mark of balls.slice(shared)) {
+          const { x, y } = position(mark, box);
+          addCircle(x, y, mark.r * box.scale, mark);
+          if (mark === balls.at(-1)) marks.at(-1).pulseStrength = finalStrength;
+          if (!mark.starter) spinAccent(x, y);
+        }
+      }
+      invalidate();
+    },
+    drawPulse(now) {
+      const circle = marks.at(-1);
+      if (!circle?.pulseStrength || circle.retireAt !== undefined || !layer.settled) return;
+      circle.pulseStart ??= now;
+      if (motion.matches || !drawPaintPulse(circle, now - circle.pulseStart)) circle.pulseStrength = 0;
+    },
+    get settled() {
+      return motion.matches || marks.every(circle => circle.retireAt !== undefined || circle.mark.starter || circle.landed);
+    },
+    shrink() {
+      const now = performance.now();
+      for (const circle of marks) circle.retireAt ??= now;
+      return time => 1 - shrinkProgress(now, time, settings.paintingShrink, true);
+    },
+    get showingHelp() {
+      return about.open && !mobileLayout.matches;
+    },
+    layoutHelp() {
+      if (!layer.showingHelp) return;
+      const sliding = document.documentElement.classList.contains('is-navigating');
+      if (!help || needsProjection || sliding) {
+        const { left, top, scale } = bounds();
+        const side = scale * units;
+        if (!side) return;
+        const size = side < 340 ? 12 : 13;
+
+        const width = Math.min(440, window.innerWidth - 32, Math.max(300, side - 16));
+        const font = `${size}px ${getComputedStyle(board).fontFamily}`;
+        ctx.save();
+        ctx.font = font;
+        const lines = [];
+        for (const paragraph of paragraphs) {
+          let line = '';
+          for (const word of paragraph.split(' ')) {
+            const next = line ? line + ' ' + word : word;
+            if (ctx.measureText(next).width > width) {
+              lines.push(line);
+              line = word;
+            } else line = next;
+          }
+          lines.push(line, '');
+        }
+        lines.pop();
+        const widths = lines.map(line => ctx.measureText(line).width);
+        ctx.restore();
+        const lineHeight = Math.min(size * 1.45, (side - 8) / lines.length);
+        help = { lines, widths, font, lineHeight, x: left + (side - width) / 2, y: top + (side - lines.length * lineHeight) / 2 };
+        if (!marks.length) needsProjection = sliding;
+      }
+      return help;
+    },
+    drawHelp() {
+      ctx.save();
+      ctx.font = help.font;
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = darkTheme ? '#b3aa9d' : '#655c54';
+      ctx.globalAlpha = .75;
+      help.lines.forEach((line, i) => ctx.fillText(line, help.x, help.y + i * help.lineHeight));
+      ctx.restore();
+    },
+    project() {
+      if (!marks.length) return;
+      // Track the target during the slide, then reuse its settled geometry.
+      const sliding = document.documentElement.classList.contains('is-navigating');
+      if (!needsProjection && !sliding) return;
+      needsProjection = sliding;
+      const box = bounds();
+      for (const circle of marks) {
+        const point = position(circle.mark, box);
+        circle.x = point.x;
+        circle.y = point.y;
+        circle.radius = circle.mark.r * box.scale;
+      }
+    },
+    preview(mark, shape) {
+      if (painting !== layer) return;
+      sizePreview.hidden = !mark;
+      if (!mark) return;
+      const box = bounds();
+      showSizePreview(position(mark, box), mark.r * box.scale);
+      const { angle, stretch, bend, opacity } = shape;
+      const a = 50 + bend * 50, b = 100 - a;
+      sizePreview.style.transform = `translate(-50%, -50%) rotate(${angle}rad) scale(${stretch}, ${1 / stretch})`;
+      sizePreview.style.borderRadius = `${a}% ${b}% ${a}% ${b}% / ${b}% ${a}% ${b}% ${a}%`;
+      sizePreview.style.opacity = layer.showingHelp ? .1 : opacity;
+    },
+    invalidate,
+  };
+  return layer;
+}
+
+function drawPaintPulse({ x, y, radius, color, pulseStrength: strength }, elapsed) {
+  const duration = 720 + 760 * strength;
+  const t = elapsed / duration;
+  if (t >= 1) return false;
+
+  const corner = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
+  const local = radius + 44;
+  const limit = local + (corner * 1.35 - local) * strength;
+  // The front crosses the target distance in half the duration. Keep moving
+  // the gradient past the limit so each point gets the same linear fade.
+  const front = 2 * t * limit;
+  if (front <= 0) return true;
+  const tail = Math.max(0, front - limit);
+  const wash = ctx.createRadialGradient(x, y, tail, x, y, front);
+  wash.addColorStop(0, `rgba(${color}, ${Math.max(0, 1 - 2 * t)})`);
+  wash.addColorStop(1, `rgb(${color})`);
+  ctx.save();
+  ctx.globalCompositeOperation = darkTheme ? 'screen' : 'multiply';
+  ctx.globalAlpha = .085 + .075 * strength;
+  ctx.fillStyle = wash;
+  ctx.beginPath();
+  ctx.arc(x, y, Math.min(front, limit), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  return true;
+}
+
 function shrinkAt(circle) {
+  if (circle.mark) return circle.retireAt ?? Infinity;
   return circle.retireAt ?? (ballOptions.countLimited ? Infinity : circle.group.shrinkAt);
 }
 
-function shrinkingRadius(circle, now) {
+function shrinkDuration(circle) {
+  return circle.mark ? settings.paintingShrink : settings.circleShrink;
+}
+
+function shrinkProgress(start, now, duration, paint = false) {
   const progress = Math.max(0, Math.min(1,
-    (now - shrinkAt(circle)) / settings.circleShrink));
-  const eased = progress < 0.5
+    (now - start) / duration));
+  // Spread the paint and outline collapse over the full transition.
+  if (paint) return progress * progress * (3 - 2 * progress);
+  return progress < 0.5
     ? 16 * progress ** 5
     : 1 - (-2 * progress + 2) ** 5 / 2;
+}
+
+function shrinkingRadius(circle, now) {
+  const eased = shrinkProgress(shrinkAt(circle), now, shrinkDuration(circle), !!circle.mark);
+  if (circle.mark) return circle.radius * (1 - eased);
   return circle.radius + (0.5 - circle.radius) * eased;
 }
 
@@ -414,33 +676,44 @@ function grainTile(circle, mask, strength, density) {
 }
 
 function drawCircles(now) {
+  painting?.project();
   const liquid = liquidity(now);
   // Keep the shared render gate open for the longest allowed group. Each
   // group supplies its own envelope, including a complete stop at its end.
   const ripple = liquidRipple(now, 1.1) > 0 ? 1 : 0;
   const rippleTime = (now - liquidTransition.start - settings.liquidRippleDelay) / settings.liquidRippleDuration;
   for (let i = circles.length - 1; i >= 0; i--) {
-    if (now >= shrinkAt(circles[i]) + settings.circleShrink) circles.splice(i, 1);
+    if (now >= shrinkAt(circles[i]) + shrinkDuration(circles[i])) circles.splice(i, 1);
   }
   if (!circles.length) {
     noiseLayerState = undefined;
     return;
   }
   const refreshRate = noiseRefreshRate();
+  // Keep independent seeds but refresh together, so each ball doesn't
+  // trigger a separate redraw of the entire painting.
+  const mobilePaint = painting && mobileRendering.matches;
   for (const circle of circles) {
     if (motion.matches || circle.noiseFrame === 0) circle.noiseFrame = circle.noiseSeed + 1;
     if (!motion.matches && ballOptions.noiseAnimated) {
-      circle.noiseFrame = circle.noiseSeed + 1 + Math.floor(Math.max(0, now - circle.start) * refreshRate / 1000);
+      circle.noiseFrame = circle.noiseSeed + 1 + Math.floor(Math.max(0, mobilePaint ? now : now - circle.start) * refreshRate / 1000);
     }
-    const phase = motion.matches ? 1 : Math.min(1, (now - circle.start) / settings.circleDuration);
-    const travel = phase < 0.25 ? phase * (16 / 7)
-      : 1 - (3 / 7) * ((1 - phase) / 0.75) ** 4;
+    const phase = motion.matches ? 1 : Math.min(1, (now - circle.start) / circle.duration);
+    const travel = circleTravel(phase);
     const destination = circleDestination(circle, now);
     circle.renderX = circle.startX + (destination.x - circle.startX) * travel;
     circle.renderY = circle.startY + (destination.y - circle.startY) * travel;
+    // The long easing tail can spend several frames below a visible pixel.
+    if (circle.mark) {
+      circle.landed = Math.hypot(destination.x - circle.renderX, destination.y - circle.renderY) <= .5;
+      if (mobilePaint && circle.landed) {
+        circle.renderX = destination.x;
+        circle.renderY = destination.y;
+      }
+    }
   }
   // Once blobs stick, share the newest arrival's timer across the whole group.
-  for (let i = 0; liquid > 0.5 && !ballOptions.countLimited && i < circles.length; i++) {
+  for (let i = 0; !painting && liquid > 0.5 && !ballOptions.countLimited && i < circles.length; i++) {
     for (let j = i + 1; j < circles.length; j++) {
       const a = circles[i];
       const b = circles[j];
@@ -460,7 +733,8 @@ function drawCircles(now) {
   const theme = darkTheme ? 'dark' : 'light';
   const opacity = noiseMask ? 100 : noiseOpacity(particles ? 'pebbleOpacity' : 'grainOpacity', theme);
   const baseBallOpacity = ballOptions.overlay ? settings.overlayOpacity : settings.circleOpacity;
-  const ballOpacity = noiseMask ? baseBallOpacity * settings.maskOpacityBoost
+  const ballOpacity = painting?.showingHelp ? .1
+    : noiseMask ? baseBallOpacity * settings.maskOpacityBoost
     : !darkTheme && ballOptions.overlay ? settings.lightOverlapOpacity : baseBallOpacity;
   const density = noiseDensity() / 100;
   const separateLayer = noiseMask || (particles && opacity > 0 && density > 0);
@@ -499,6 +773,17 @@ function drawCircles(now) {
   // Each connected group gets its own traveling wave. Keep the profile stable
   // throughout a transition, rather than adding frame-to-frame random noise.
   for (const circle of circles) {
+    // Both renderers use the same area-preserving stretch during flight.
+    const age = Math.max(0, now - circle.start);
+    const phase = motion.matches ? 1 : Math.min(1, age / circle.duration);
+    if (circle.mark) {
+      const strength = circle.landed || circle.mark.starter ? 0 : painting.tuning.bounce / 100 * (1 - phase) ** 1.5;
+      circle.renderWobble = strength * Math.cos(age * painting.tuning.speed / 105);
+      circle.renderRotation = strength ? Math.atan2(circle.y - circle.startY, circle.x - circle.startX) : 0;
+    } else {
+      circle.renderWobble = Math.sin(age / 150 + circle.wobblePhase) * .035 * (1 - phase) * liquid;
+      circle.renderRotation = circle.renderWobble ? circle.wobblePhase + age / 1100 : 0;
+    }
     const profile = circle.group.rippleProfile ||= rippleProfile();
     circle.rippleScale = profile.strength * liquidRipple(now, profile.duration);
     circle.ripplePhase = circle.wobblePhase + profile.phase - rippleTime * Math.PI * 6 * profile.speed * profile.direction;
@@ -509,7 +794,7 @@ function drawCircles(now) {
     if (mobileMetaballs?.draw(target, circles, {
       width, height, now, liquid, ripple, rippleTime, motion: motion.matches, settings,
       grainFrame: 0, grainAmount, grainDensity: density, perBallGrain: true,
-      opacity: ballOpacity,
+      opacity: ballOpacity, painting: !!mobilePaint,
       composite: separateLayer ? 'source-over' : composite,
     })) {
       finishLayer?.(composite);
@@ -532,11 +817,6 @@ function drawCircles(now) {
   const [field, reds, greens, blues, strongest, nextStrongest] = blobBuffers;
   const geometry = [w, h, scale, liquid, ripple, ripple > 0 ? rippleTime : 0, ballOptions.overlay];
   for (const circle of circles) {
-    const age = now - circle.start;
-    const phase = motion.matches ? 1 : Math.min(1, age / settings.circleDuration);
-    circle.renderWobble = phase < 1 && !motion.matches
-      ? Math.sin(age / 150 + circle.wobblePhase) * 0.035 * (1 - phase) * liquid : 0;
-    circle.renderRotation = circle.renderWobble ? circle.wobblePhase + age / 1100 : 0;
     circle.rgb ??= circle.color.split(',').map(Number);
     geometry.push(circle.renderX, circle.renderY, circle.renderRadius, circle.renderWobble,
       circle.renderRotation, ripple > 0 ? circle.ripplePhase : 0, circle.rippleScale, circle.color);
@@ -659,7 +939,7 @@ function draw(now) {
   previousTime = now;
   ctx.clearRect(0, 0, width, height);
   // Paint the paper into the canvas so multiply blends against it as well as the marks.
-  gridCtx.fillStyle = darkTheme ? '#202320' : '#f7ece2';
+  gridCtx.fillStyle = paperColor;
   gridCtx.fillRect(0, 0, width, height);
   gridCtx.lineWidth = 0.8;
   for (const bucket of crossBuckets) bucket.length = 0;
@@ -729,8 +1009,15 @@ function draw(now) {
     line(accent.x, accent.y, -Math.PI / 4 + turn, radius);
     gridCtx.stroke();
   }
-  drawTextWash(gridCtx, darkTheme, width, height, canvasTop());
+  const help = painting?.layoutHelp();
+  drawTextWash(gridCtx, paperColor, width, height, canvasTop(), darkTheme, help);
+  if (help) painting.drawHelp();
   drawCircles(now);
+  const persistent = !painting && ballOptions.countLimited && circles.length > 0;
+  const moving = persistent && !motion.matches && (now < liquidTransition.start + settings.liquidRippleDelay + settings.liquidRippleDuration * 1.1 ||
+    circles.some(c => c.snapTransition || c.retireAt !== undefined || now - c.start < c.duration * .9));
+  updateContrastInk(persistent, moving, width, height, darkTheme);
+  painting?.drawPulse(now);
   updateSizePreview(now);
   if (!motion.matches && !document.hidden) frame = requestAnimationFrame(draw);
 }
@@ -809,7 +1096,7 @@ function resize() {
   height = nextHeight;
   canvas.style.width = `${width}px`;
   alignIdentity();
-  if (ballOptions.snap) retargetCircles(performance.now());
+  if (!painting && ballOptions.snap) retargetCircles(performance.now());
   canvas.width = Math.round(width * ratio);
   canvas.height = Math.round(height * ratio);
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -852,7 +1139,7 @@ window.addEventListener('pageshow', resize);
 let touchStart;
 let touchDragged = false;
 function canCreateBall(target) {
-  if (target.closest('.ball-control-unit, .hairtracker, .metaball-painting')) return false;
+  if (painting || target.closest('main.menu-open, .ball-control-unit, .play-panel, .metaball-painting')) return false;
   const control = target.closest('a, button, input, textarea, select, [role="button"]');
   return !control || (!control.disabled && !control.matches('.ball-control') && control.matches('.theme-switch, .bottom-nav button, .home-link'));
 }
@@ -865,12 +1152,17 @@ function currentHeldRadius(now) {
 }
 
 function updateSizePreview(now) {
+  if (painting) return;
   updateContactDiagnostics(now);
   const visible = heldPointer && ballOptions.variableSize && variableSizingAvailable() && !motion.matches;
   sizePreview.hidden = !visible;
   if (!visible) return;
   const point = placePoint(heldPointer.x, heldPointer.clientY === undefined ? heldPointer.y : heldPointer.clientY - canvasTop());
-  const diameter = currentHeldRadius(now) * 2;
+  showSizePreview(point, currentHeldRadius(now));
+}
+
+function showSizePreview(point, radius) {
+  const diameter = radius * 2;
   Object.assign(sizePreview.style, { left: `${point.x}px`, top: `${point.y + canvasTop()}px`, width: `${diameter}px`, height: `${diameter}px` });
 }
 
@@ -890,7 +1182,7 @@ function cancelHold() {
 function canvasTop() { return stickyGridTest ? canvas.getBoundingClientRect().top : 0; }
 function followPointer(event) {
   if (!event.isPrimary) return;
-  if (event.target.closest('.hairtracker, .metaball-painting')) { pointer.active = false; return; }
+  if (event.target.closest('.play-panel')) { pointer.active = false; return; }
   pointer.x = event.clientX;
   pointer.y = event.clientY - canvasTop();
   pointer.active = true;

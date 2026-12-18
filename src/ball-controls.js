@@ -1,8 +1,8 @@
-import { ballOptions, setBallOption, coarsePointerQuery, variableSizingAvailable, noiseOpacity, setNoiseOpacity, noiseRefreshRate, hasCustomNoiseParameters, resetBallOptions } from './ball-settings.js?v=26';
+import { playbackIcon } from './playback-icons.js?v=1';
+import { ballOptions, setBallOption, coarsePointerQuery, variableSizingAvailable, noiseOpacity, setNoiseOpacity, noiseRefreshRate, hasCustomNoiseParameters, resetBallOptions } from './ball-settings.js?v=28';
 
 const pebbleOutline = 'M22.9265 12C22.4508 16.9459 17.7334 21 11.9632 21C5.27106 21 1 19.3706 1 14.4C1 11.1308 3.25137 8.46657 7.19822 8.40123C7.29656 8.3996 7.39873 8.39296 7.49561 8.37598C11.3729 7.69616 10.8809 3.59254 16.5793 3C20.6184 3 23.5035 6 22.9265 12Z';
 const textureDots = '<path stroke-width="2" d="M8 4.5h.01M12 3.5h.01M16 4.5h.01M5 7.5h.01M9 8h.01M13 8h.01M3.5 12h.01M8 12h.01M4.5 16h.01" />';
-const playOutline = 'M4.75 6.00481V18.9952C4.75 20.5348 6.41667 21.497 7.75 20.7272L19 14.2321C20.3333 13.4623 20.3333 11.5377 19 10.7679L7.75 4.27276C6.41667 3.50296 4.75 4.46521 4.75 6.00481Z';
 
 const icons = {
   circle: '<circle cx="12" cy="12" r="9" />',
@@ -23,16 +23,8 @@ const icons = {
   overlap: '<circle cx="9" cy="12" r="7" /><circle cx="15" cy="12" r="7" fill="currentColor" fill-opacity=".2" />',
   free: '<circle cx="12" cy="12" r="3" /><path d="M12 2v3m0 14v3M2 12h3m14 0h3" />',
   grid: '<path d="M5 2v6M2 5h6m11-3v6m-3-3h6M5 16v6m-3-3h6m11-3v6m-3-3h6" /><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />',
-  still: `<clipPath id="pause-stroke-clip">
-      <rect x="5" y="4" width="6" height="16" rx="1" />
-      <rect x="13" y="4" width="6" height="16" rx="1" />
-    </clipPath>
-    <g stroke-width="3" clip-path="url(#pause-stroke-clip)">
-      <rect x="5" y="4" width="6" height="16" rx="1" />
-      <rect x="13" y="4" width="6" height="16" rx="1" />
-    </g>`,
-  play: `<clipPath id="play-stroke-clip"><path d="${playOutline}" /></clipPath>
-    <path d="${playOutline}" stroke-width="3" clip-path="url(#play-stroke-clip)" />`,
+  still: playbackIcon('still', 'noise'),
+  play: playbackIcon('play', 'noise'),
   textureOverlay: `${textureDots}<path d="M19.36 7.75A8.5 8.5 0 0 1 7.75 19.36" />`,
   textureMask: '<path stroke-width="2" d="M12 3.5h.01M16.25 4.64h.01M19.36 7.75h.01M20.5 12h.01M19.36 16.25h.01M16.25 19.36h.01M12 20.5h.01M7.75 19.36h.01M4.64 16.25h.01M3.5 12h.01M4.64 7.75h.01M7.75 4.64h.01" />',
 };
@@ -204,7 +196,11 @@ function makeDial(unit, icon, { active, label, min, max, pixels, suffix = '', on
     if (!active() && editing) finish(false);
     update();
   });
-  if (followsTheme) document.addEventListener('portfolio-theme-change', update);
+  if (followsTheme) {
+    document.addEventListener('portfolio-theme-change', update);
+    // The painter overrides the blend mode after the view change.
+    document.addEventListener('portfolio-view-change', () => queueMicrotask(update));
+  }
   update();
 }
 
@@ -221,7 +217,7 @@ function hideMobileTooltip() {
 
 function flashMobileTooltip(tooltip) {
   hideMobileTooltip();
-  if (!touchSizing.matches || container.closest('main').dataset.view !== 'home') return;
+  if (!touchSizing.matches || (container.inert && !tooltip.closest('.metaball-painting'))) return;
   activeTooltip = tooltip.animate([
     { opacity: 1 },
     { opacity: 1, offset: .65, easing: reducedMotion.matches ? 'steps(1, end)' : 'ease-out' },

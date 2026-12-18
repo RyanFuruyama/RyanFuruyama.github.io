@@ -1,4 +1,4 @@
-import { mediaQueries } from './media-assets.js?v=5';
+import { imageDescriptor, mediaQueries } from './media-assets.js?v=5';
 import { scheduleFrame } from './schedule.js?v=1';
 
 function caseFigure(block, media) {
@@ -8,15 +8,35 @@ function caseFigure(block, media) {
     sizes: block.height > block.width * 1.4 ? '(max-width: 600px) 43vw, 360px' : '(max-width: 600px) 90vw, 1100px',
   }, { largest: true });
   if (block.trimTop) image.dataset.trimTop = '';
+  const frame = block.cropLeft ? document.createElement('div') : image;
   if (block.background) {
-    image.style.background = block.background;
-    image.style.padding = '16px';
+    frame.style.background = block.background;
+    frame.style.padding = '16px';
+  }
+  if (block.cropLeft) {
+    // Keep padding outside the crop so all source sizes show the same area.
+    frame.style.borderRadius = '8px';
+    image.style.borderRadius = '0';
+    image.style.aspectRatio = `${block.width - block.cropLeft} / ${block.height}`;
+    image.style.objectPosition = 'right center';
+    frame.append(image);
   }
   if (block.video) {
     const video = media.video({ ...block, poster: image.src, alt: block.alt + ' walkthrough' },
       { small: matchMedia(mediaQueries.nativeScroll).matches });
     figure.append(media.present(video));
-  } else figure.append(image);
+  } else if (block.mobileImage) {
+    const mobile = imageDescriptor(block.mobileImage);
+    const picture = document.createElement('picture');
+    const source = document.createElement('source');
+    source.media = '(max-width: 800px)';
+    source.srcset = mobile.srcset;
+    source.sizes = 'calc(100vw - 64px)';
+    source.width = mobile.width;
+    source.height = mobile.height;
+    picture.append(source, image);
+    figure.append(picture);
+  } else figure.append(frame);
   if (block.caption) {
     const caption = document.createElement('figcaption');
     const label = document.createElement('span');

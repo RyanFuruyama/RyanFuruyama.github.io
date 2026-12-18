@@ -45,7 +45,7 @@ export function createBitCard(frame, asset, index, onFlip) {
   const description = document.createElement('span'); description.className = 'bit-description body-small'; description.textContent = descriptions[asset.id] || 'A small piece of a bigger idea. A moment from the process, with a little room left for discovery.';
   const hint = document.createElement('span'); hint.className = 'bit-hint'; hint.textContent = 'flip back ↗';
   back.append(title, description, hint); rotor.append(frame, back); button.append(rotor);
-  let flipped = false, touch;
+  let flipped = false, touch, turn;
   let measuredWidth = 0;
   function resizeCard() {
     const width = button.clientWidth;
@@ -53,7 +53,13 @@ export function createBitCard(frame, asset, index, onFlip) {
     measuredWidth = width;
     const frameSize = assetFrameSize(asset);
     button.classList.toggle('bit-card-wide', frameSize.width / frameSize.height > 2.3);
-    const frontHeight = width * frameSize.height / frameSize.width;
+    // The artwork stays at its original scale while the mobile details widen.
+    if (asset.displayScale) {
+      const columnWidth = button.parentElement.clientWidth;
+      frame.style.width = `${columnWidth * asset.displayScale}px`;
+      button.style.setProperty('--bit-column-width', `${columnWidth}px`);
+    }
+    const frontHeight = frame.offsetHeight;
     const style = getComputedStyle(back);
     const children = [...back.children].filter((child) => getComputedStyle(child).display !== 'none');
     const contentHeight = children.reduce((height, child) => {
@@ -89,22 +95,30 @@ export function createBitCard(frame, asset, index, onFlip) {
   button.addEventListener('pointerdown', (event) => { touch = { x: event.clientX, y: event.clientY }; });
   button.addEventListener('pointercancel', () => { touch = undefined; resetTilt(); });
   button.addEventListener('click', (event) => {
-    if (!flipped) {
-      chooseColor();
-      const bounds = button.getBoundingClientRect();
-      let x = 1, y = 0;
-      if (event.detail && bounds.width && bounds.height) {
-        x = ((touch?.x ?? event.clientX) - bounds.left) / bounds.width * 2 - 1;
-        y = ((touch?.y ?? event.clientY) - bounds.top) / bounds.height * 2 - 1;
-        // A comfortable central safe area always turns right over left.
-        if (Math.abs(x) < .35 && Math.abs(y) < .35) { x = 1; y = 0; }
-      }
-      const length = Math.hypot(x, y) || 1;
-      button.style.setProperty('--flip-x', String(-y / length));
-      button.style.setProperty('--flip-y', String(x / length));
+    if (!flipped) chooseColor();
+    const bounds = button.getBoundingClientRect();
+    let x = 1, y = 0;
+    if (event.detail && bounds.width && bounds.height) {
+      x = ((touch?.x ?? event.clientX) - bounds.left) / bounds.width * 2 - 1;
+      y = ((touch?.y ?? event.clientY) - bounds.top) / bounds.height * 2 - 1;
+      // A comfortable central safe area always turns right over left.
+      if (Math.abs(x) < .35 && Math.abs(y) < .35) { x = 1; y = 0; }
     }
+    const length = Math.hypot(x, y) || 1;
+    button.style.setProperty('--flip-x', String(-y / length));
+    button.style.setProperty('--flip-y', String(x / length));
     flipped = !flipped; touch = undefined; resetTilt();
     button.classList.toggle('is-flipped', flipped);
+    if (!reduced.matches) {
+      // The back's half-turn cancels either sign of 180°. Start the return
+      // at -180° so the clicked edge moves away on either face.
+      turn?.cancel();
+      const rotate = (angle) => `rotate3d(var(--flip-x), var(--flip-y), 0, ${angle}deg)`;
+      turn = rotor.animate([
+        { transform: rotate(flipped ? 0 : -180) },
+        { transform: rotate(flipped ? 180 : 0) },
+      ], { duration: 650, easing: 'cubic-bezier(.22,.7,.22,1)' });
+    }
     button.setAttribute('aria-pressed', String(flipped));
     button.setAttribute('aria-label', `${asset.title}: ${flipped ? 'show artwork' : 'show details'}`);
     back.setAttribute('aria-hidden', String(!flipped));

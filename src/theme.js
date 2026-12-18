@@ -2,12 +2,14 @@ const toggle = document.querySelector('.identity-controls > .theme-switch');
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 const mobile = matchMedia('(max-width: 800px), (pointer: coarse)');
 let manualOverride = false;
+const root = document.documentElement;
+const themeColor = document.querySelector('meta[name="theme-color"]');
 
 function setTheme(dark) {
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  root.dataset.theme = dark ? 'dark' : 'light';
   toggle.setAttribute('aria-checked', String(dark));
   toggle.querySelector('.control-tooltip').textContent = dark ? 'dark mode' : 'light mode';
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#202320' : '#f7ece2';
+  themeColor.content = getComputedStyle(root).getPropertyValue('--page-background').trim();
   document.dispatchEvent(new Event('portfolio-theme-change'));
 }
 

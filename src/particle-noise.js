@@ -1,4 +1,4 @@
-import { ballOptions } from './ball-settings.js?v=26';
+import { renderOptions as ballOptions } from './ball-settings.js?v=28';
 
 const liquidSettings = {
   intensity: 128,

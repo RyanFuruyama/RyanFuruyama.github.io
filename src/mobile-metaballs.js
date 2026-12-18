@@ -129,23 +129,57 @@ export function createMobileMetaballs() {
   const colors = new Float32Array(limit * 4);
   const rotations = new Float32Array(limit * 2);
   const ballEffects = new Float32Array(limit * 2);
+  // WebGL discards its drawing buffer after presentation. Retain only the
+  // settled painting in a 2D surface so the grid can still animate behind it.
+  const snapshot = document.createElement('canvas');
+  let snapshotKey;
   let lost = false;
   canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); lost = true; });
   // Fall back to the CPU path if a context is lost. A fresh page can retry GPU.
   return {
-    draw(ctx, circles, { width, height, now, liquid, ripple, rippleTime, motion, settings, opacity, composite,
+    draw(ctx, circles, { width, height, now, liquid, ripple, rippleTime, motion, settings, opacity, composite, painting = false,
       grainFrame = motion ? 0 : Math.floor(now * settings.circleGrainFPS / 1000), grainAmount = settings.circleGrain, grainDensity = 1, perBallGrain = false }) {
       if (lost || gl.isContextLost() || circles.length > limit) return false;
       const resolution = Math.min(window.devicePixelRatio || 1, 1.5);
       const w = Math.ceil(width * resolution);
       const h = Math.ceil(height * resolution);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      let x = 0, y = 0, right = w, bottom = h;
+      let key;
+      if (painting) {
+        x = w; y = h; right = bottom = 0;
+        for (const circle of circles) {
+          // The shader rejects samples outside twice the radius (plus
+          // wobble tolerance). Include neighboring pixels for fwidth.
+          const reach = circle.renderRadius * 2.1 + 2;
+          x = Math.min(x, Math.floor((circle.renderX - reach) * resolution));
+          y = Math.min(y, Math.floor((circle.renderY - reach) * resolution));
+          right = Math.max(right, Math.ceil((circle.renderX + reach) * resolution));
+          bottom = Math.max(bottom, Math.ceil((circle.renderY + reach) * resolution));
+        }
+        x = Math.max(0, x); y = Math.max(0, y);
+        right = Math.min(w, right); bottom = Math.min(h, bottom);
+        if (right <= x || bottom <= y) return true;
+        if (circles.every(c => c.landed && c.retireAt === undefined)) {
+          const state = [width, height, resolution, opacity, grainAmount, grainDensity];
+          for (const c of circles) state.push(c.renderX, c.renderY, c.renderRadius, c.color, grainAmount ? c.noiseFrame : 0);
+          key = state.join('|');
+        }
+      }
+      const sw = right - x, sh = bottom - y;
+      function compositeRegion(source, sx, sy) {
+        ctx.save();
+        ctx.globalCompositeOperation = composite;
+        ctx.drawImage(source, sx, sy, sw, sh, x * width / w, y * height / h, sw * width / w, sh * height / h);
+        ctx.restore();
+      }
+      if (key && key === snapshotKey) {
+        compositeRegion(snapshot, 0, 0);
+        return true;
+      }
       for (let i = 0; i < circles.length; i++) {
         const circle = circles[i];
-        const age = now - circle.start;
-        const phase = motion ? 1 : Math.min(1, age / settings.circleDuration);
-        const wobble = phase < 1 && !motion ? Math.sin(age / 150 + circle.wobblePhase) * .035 * (1 - phase) * liquid : 0;
-        const rotation = wobble ? circle.wobblePhase + age / 1100 : 0;
+        const { renderWobble: wobble, renderRotation: rotation } = circle;
         circle.rgb ??= circle.color.split(',').map(Number);
         shapes.set([circle.renderX, circle.renderY, circle.renderRadius, wobble], i * 4);
         colors.set([...circle.rgb.map((channel) => channel / 255), circle.ripplePhase ?? circle.wobblePhase - rippleTime * Math.PI * 6], i * 4);
@@ -167,11 +201,23 @@ export function createMobileMetaballs() {
       gl.uniform1f(uniforms.opacity, opacity);
       gl.uniform1f(uniforms.grainAmount, grainAmount / 255);
       gl.uniform1f(uniforms.grainDensity, grainDensity);
+      if (painting) {
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(x, h - bottom, sw, sh);
+      }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      ctx.save();
-      ctx.globalCompositeOperation = composite;
-      ctx.drawImage(canvas, 0, 0, width, height);
-      ctx.restore();
+      if (painting) gl.disable(gl.SCISSOR_TEST);
+      if (key) {
+        if (snapshot.width !== sw) snapshot.width = sw;
+        if (snapshot.height !== sh) snapshot.height = sh;
+        const copy = snapshot.getContext('2d');
+        copy.globalCompositeOperation = 'copy';
+        copy.drawImage(canvas, x, y, sw, sh, 0, 0, sw, sh);
+        snapshotKey = key;
+        compositeRegion(snapshot, 0, 0);
+      } else {
+        compositeRegion(canvas, x, y);
+      }
       return true;
     },
   };

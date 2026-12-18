@@ -3,6 +3,8 @@ const defaultBallOptions = {
   noiseAnimated: true, noiseMask: false, grainOpacity: null, pebbleOpacity: null, noiseFPS: null, noiseDensity: 30,
 };
 export const ballOptions = { ...defaultBallOptions };
+// Scene overrides shadow live settings without touching the saved controls.
+export const renderOptions = Object.create(ballOptions);
 const numberRanges = {
   ballLimit: [1, 20], grainOpacity: [0, 100], pebbleOpacity: [0, 100], noiseFPS: [2, 16], noiseDensity: [0, 100],
 };
@@ -60,7 +62,7 @@ const noiseDefaults = {
 };
 
 function noiseDefault(key, theme) {
-  return noiseDefaults[theme][key][Number(ballOptions.overlay)];
+  return noiseDefaults[theme][key][Number(renderOptions.overlay)];
 }
 
 export function noiseOpacity(key, theme) {
@@ -96,10 +98,9 @@ export function variableSizingAvailable() {
   return !matchMedia(coarsePointerQuery).matches;
 }
 
-export function sizedRadius(width, height, { elapsed = 0 } = {}) {
-  const minimum = defaultRadius(width) * 0.6;
+export function sizedRadius(width, height, { elapsed = 0, minimum = defaultRadius(width) * 0.6, duration = 2000 } = {}) {
   const maximum = Math.max(minimum, Math.min(260, Math.min(width, height) * 0.42));
-  const amount = Math.min(1, Math.max(0, elapsed / 2000));
+  const amount = Math.min(1, Math.max(0, elapsed / duration));
   return minimum + (maximum - minimum) * amount;
 }
 

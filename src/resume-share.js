@@ -1,4 +1,8 @@
+import { scheduleFrame } from './schedule.js?v=1';
+
 const download = document.querySelector('.resume-download');
+const stage = download.closest('.work-stage');
+const themeSwitch = document.querySelector('.identity-controls > .theme-switch');
 const mobile = matchMedia('(max-width: 800px), (pointer: coarse)');
 let resume;
 let loading;
@@ -9,6 +13,27 @@ shareButton.className = download.className;
 shareButton.textContent = 'get résumé';
 shareButton.hidden = true;
 download.after(shareButton);
+
+const updateDownloadVisibility = scheduleFrame(() => {
+  let opacity = 1;
+  if (!mobile.matches && document.documentElement.dataset.view === 'about') {
+    const button = download.getBoundingClientRect();
+    const toggle = themeSwitch.getBoundingClientRect();
+    if (button.left < toggle.right && button.right > toggle.left) {
+      // Fade over the last 24px before the button reaches the toggle.
+      opacity = Math.min(1, Math.max(0, (button.top - toggle.bottom) / 24));
+    }
+  }
+  download.style.setProperty('--resume-download-opacity', opacity);
+  download.classList.toggle('is-hidden-by-theme', opacity === 0);
+});
+
+stage.addEventListener('scroll', updateDownloadVisibility, { passive: true });
+window.addEventListener('resize', updateDownloadVisibility);
+mobile.addEventListener('change', updateDownloadVisibility);
+document.addEventListener('portfolio-view-change', updateDownloadVisibility);
+document.addEventListener('portfolio-typography-change', updateDownloadVisibility);
+document.fonts.ready.then(updateDownloadVisibility);
 
 function supportsFileSharing() {
   if (!window.isSecureContext || !navigator.share || !navigator.canShare) return false;
