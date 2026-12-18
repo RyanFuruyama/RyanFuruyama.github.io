@@ -816,7 +816,9 @@ projectFooter.querySelector('a').addEventListener('click', (event) => {
 function scrollIntent(delta) {
   const now = performance.now();
   if (busy) return;
-  if (now < lockedUntil) {
+  // The bottom edge already checks for a fresh wheel push or swipe.
+  const towardPlay = view === 'work' && delta > 0 && playNav;
+  if (!towardPlay && now < lockedUntil) {
     // Reject the old gesture's momentum, but accept an intentional reversal.
     if (!['home', 'work'].includes(view) || !navigationScrollDirection ||
         Math.sign(delta) === navigationScrollDirection) return;
@@ -831,10 +833,12 @@ function scrollIntent(delta) {
   if (now - lastScroll > 220 || Math.sign(delta) !== Math.sign(scrollTotal)) scrollTotal = 0;
   lastScroll = now;
   scrollTotal += delta;
-  const threshold = view === 'home' || view === 'work' ? 90 : 180;
+  const threshold = towardPlay ? 48
+    : view === 'home' || view === 'work' ? 90 : 180;
   if (Math.abs(scrollTotal) < threshold) return;
   navigationScrollDirection = Math.sign(scrollTotal);
   if (view === 'home' && scrollTotal > 0) showWork();
+  else if (towardPlay) showWork('play');
   else if (view !== 'home' && scrollTotal < 0) goBack();
   scrollTotal = 0;
 }
@@ -843,6 +847,14 @@ function usesNativeReadingScroll() {
   return nativeScroll.matches && view !== 'home';
 }
 
+function atWorkEnd() {
+  if (view !== 'work' || !playNav) return false;
+  const scroller = nativeScroll.matches ? document.documentElement : stage;
+  return scrollPosition() + scroller.clientHeight >= scroller.scrollHeight - 1;
+}
+
+let lastReadingWheel = -Infinity;
+let lastReadingDelta = 0;
 window.addEventListener('wheel', (event) => {
   if (main.classList.contains('menu-open')) return;
   if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
@@ -852,8 +864,18 @@ window.addEventListener('wheel', (event) => {
   }
   if (event.target.closest('.play-panel, .play-model-copy')) return;
   const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
-  // Let the grid scroll naturally; only crossing its top boundary navigates back.
-  if (view !== 'home' && (delta > 0 || scrollPosition() > 1)) return;
+  if (view !== 'home' && delta > 0) {
+    if (view !== 'work') return;
+    // A fresh push can accelerate before the previous flick has coasted to a stop.
+    const accelerating = delta >= lastReadingDelta + 3 && delta > lastReadingDelta * 1.25;
+    if (!atWorkEnd() || (event.timeStamp - lastReadingWheel < 110 && !accelerating)) {
+      lastReadingWheel = event.timeStamp;
+      lastReadingDelta = delta;
+      scrollTotal = 0;
+      return;
+    }
+    lastReadingWheel = -Infinity;
+  } else if (view !== 'home' && scrollPosition() > 1) return;
   if (!nativeScroll.matches || view === 'home') event.preventDefault();
   scrollIntent(delta);
 }, { passive: false });
@@ -862,6 +884,7 @@ let touchY;
 let touchStartX;
 let touchStartY;
 let touchStartedAtTop;
+let touchStartedAtEnd;
 function setTransitionBusy(active) {
   busy = active;
   hairToy?.setSuspended(nativeScroll.matches && (busy || main.classList.contains('menu-open')));
@@ -877,6 +900,7 @@ window.addEventListener('touchstart', (event) => {
   touchStartX = event.touches[0]?.clientX;
   touchStartY = touchY;
   touchStartedAtTop = scrollPosition() <= 1;
+  touchStartedAtEnd = atWorkEnd();
   scrollTotal = 0;
 }, { passive: true });
 window.addEventListener('touchmove', (event) => {
@@ -888,9 +912,10 @@ window.addEventListener('touchmove', (event) => {
   const y = event.touches[0].clientY;
   const delta = touchY - y;
   touchY = y;
-  if (nativeScroll.matches && view !== 'home') {
+  if (view !== 'home' && (nativeScroll.matches || touchStartedAtEnd)) {
     const down = y - touchStartY;
     const across = Math.abs(event.touches[0].clientX - touchStartX);
+    if (down > 6 || across > Math.max(6, Math.abs(down))) touchStartedAtEnd = false;
     if (down < -6 || across > Math.max(6, Math.abs(down)) || scrollPosition() > 1) {
       touchStartedAtTop = false;
     }
@@ -901,12 +926,14 @@ window.addEventListener('touchmove', (event) => {
   scrollIntent(delta * 1.6);
 }, { passive: false });
 window.addEventListener('touchend', (event) => {
-  if (touchY !== undefined && nativeScroll.matches && view !== 'home' && touchStartedAtTop && scrollPosition() <= 1) {
+  if (touchY !== undefined && view !== 'home') {
     // Decide after the finger lifts so reading swipes stay native and the
     // browser is no longer dragging the document when the slide begins.
     const touch = event.changedTouches[0];
     const down = touch.clientY - touchStartY;
-    if (down > Math.abs(touch.clientX - touchStartX)) scrollIntent(-down * 1.6);
+    const across = Math.abs(touch.clientX - touchStartX);
+    if (down < -across && touchStartedAtEnd && atWorkEnd()) scrollIntent(-down * 1.6);
+    else if (down > across && nativeScroll.matches && touchStartedAtTop && scrollPosition() <= 1) scrollIntent(-down * 1.6);
   }
   touchY = undefined;
 }, { passive: true });
@@ -920,6 +947,8 @@ window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') { event.preventDefault(); goBack(true); }
   if (view === 'home' && ['ArrowDown', 'PageDown', ' '].includes(event.key) && event.target === document.body) {
     event.preventDefault(); showWork();
+  } else if (!event.repeat && ['ArrowDown', 'PageDown'].includes(event.key) && atWorkEnd()) {
+    event.preventDefault(); showWork('play');
   } else if (view !== 'home' && scrollPosition() <= 1 && ['PageUp', 'ArrowUp'].includes(event.key)) {
     event.preventDefault(); goBack(true);
   }

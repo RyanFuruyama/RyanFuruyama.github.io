@@ -805,6 +805,14 @@ main:not([data-view='home']) { touch-action: pan-y pinch-zoom; }
 .project-placeholder { display: block; width: 100%; height: 100%; background: var(--work-fill); }
 .play-grid .work-card .work-box { aspect-ratio: 1; isolation: auto; }
 .play-grid .work-card .work-surface { background: transparent; }
+@media (width > 800px) and (pointer: fine) {
+  .play-grid .work-card .work-slot { aspect-ratio: auto; }
+  .play-grid .work-card .work-box {
+    /* Leave room for the intro, captions and bottom navigation. */
+    width: min(86.5%, max(180px, (100dvh - var(--work-top, 72px) - 300px) * .96));
+    margin-inline: auto;
+  }
+}
 @media (max-width: 800px), (pointer: coarse) {
   .play-grid .work-card .work-slot { aspect-ratio: auto; }
   .play-grid .work-card .work-box {
