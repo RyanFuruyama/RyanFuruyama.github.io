@@ -1,5 +1,5 @@
 import { createParticleNoise, getParticleSettings } from './particle-noise.js?v=24';
-import { createGridTextWash } from './grid-text-wash.js?v=13';
+import { createGridTextWash } from './grid-text-wash.js?v=14';
 import { createContrastInk } from './contrast-ink.js?v=1';
 import { createMobileMetaballs } from './mobile-metaballs.js?v=18';
 import { renderOptions as ballOptions, defaultRadius, sizedRadius, contactRadius, touchDiameter, TouchSizeHistory, snapPoint, coarsePointerQuery, variableSizingAvailable, noiseOpacity, noiseRefreshRate, noiseDensity } from './ball-settings.js?v=28';
@@ -424,6 +424,8 @@ function addCircle(x, y, radius = defaultRadius(width), mark) {
 // the same flight, palette, liquid field and noise as the homepage.
 export function createPaintingLayer(board, units, tuning, about, mobileLayout) {
   const marks = [];
+  const previews = [sizePreview];
+  let countdownPulse;
   const paragraphs = Array.from(about.querySelectorAll('p'), p => p.textContent);
   let help;
   let needsProjection = true;
@@ -457,6 +459,7 @@ export function createPaintingLayer(board, units, tuning, about, mobileLayout) {
       circles = backgroundCircles;
       delete ballOptions.overlay;
       delete ballOptions.variableSize;
+      for (const preview of previews.splice(1)) preview.remove();
       sizePreview.hidden = true;
       sizePreview.classList.remove('paint-preview');
       sizePreview.style.removeProperty('transform');
@@ -464,10 +467,11 @@ export function createPaintingLayer(board, units, tuning, about, mobileLayout) {
       sizePreview.style.removeProperty('border-radius');
       if (motion.matches) restart();
     },
-    aim(x, y) {
-      const box = bounds();
-      const point = placePoint(box.left + x * box.scale, box.top + y * box.scale);
-      return { x: (point.x - box.left) / box.scale, y: (point.y - box.top) / box.scale };
+    landed(mark) {
+      return motion.matches || marks.some(circle => circle.mark === mark && circle.landed);
+    },
+    hasMark(mark) {
+      return marks.some(circle => circle.mark === mark);
     },
     undo(mark) {
       if (motion.matches) return;
@@ -487,6 +491,11 @@ export function createPaintingLayer(board, units, tuning, about, mobileLayout) {
           changed = true;
         }
       }
+      // In X the score arrives only after the last mark has landed.
+      const last = marks.at(-1);
+      if (finalStrength && last && last.mark === balls.at(-1) && last.pulseStrength === undefined) {
+        last.pulseStrength = finalStrength;
+      }
       if (!changed && shared === balls.length) return;
       if (shared < balls.length) {
         const box = bounds();
@@ -499,7 +508,27 @@ export function createPaintingLayer(board, units, tuning, about, mobileLayout) {
       }
       invalidate();
     },
+    presentMessage(visible) {
+      layer.presenting = visible;
+      countdownPulse = undefined;
+      invalidate();
+    },
+    pulseCountdown(strength) {
+      if (motion.matches) return;
+      const box = bounds();
+      const radius = units * box.scale / 2;
+      const colors = settings.circleColors.filter(color => color !== countdownPulse?.color);
+      countdownPulse = {
+        x: box.left + radius, y: box.top + radius, radius: radius / 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        pulseStrength: strength, start: performance.now(),
+      };
+    },
     drawPulse(now) {
+      if (layer.presenting) {
+        if (countdownPulse && !motion.matches) drawPaintPulse(countdownPulse, now - countdownPulse.start, 1000);
+        return;
+      }
       const circle = marks.at(-1);
       if (!circle?.pulseStrength || circle.retireAt !== undefined || !layer.settled) return;
       circle.pulseStart ??= now;
@@ -573,25 +602,36 @@ export function createPaintingLayer(board, units, tuning, about, mobileLayout) {
         circle.radius = circle.mark.r * box.scale;
       }
     },
-    preview(mark, shape) {
+    preview(holds, shapeFor) {
       if (painting !== layer) return;
-      sizePreview.hidden = !mark;
-      if (!mark) return;
-      const box = bounds();
-      showSizePreview(position(mark, box), mark.r * box.scale);
-      const { angle, stretch, bend, opacity } = shape;
-      const a = 50 + bend * 50, b = 100 - a;
-      sizePreview.style.transform = `translate(-50%, -50%) rotate(${angle}rad) scale(${stretch}, ${1 / stretch})`;
-      sizePreview.style.borderRadius = `${a}% ${b}% ${a}% ${b}% / ${b}% ${a}% ${b}% ${a}%`;
-      sizePreview.style.opacity = layer.showingHelp ? .1 : opacity;
+      // Share one layout read across all fingers and reuse previews between holds.
+      let index = 0;
+      if (holds) {
+        const box = bounds();
+        for (const mark of holds) {
+          if (!previews[index]) {
+            const extra = sizePreview.cloneNode();
+            sizePreview.after(extra);
+            previews.push(extra);
+          }
+          const preview = previews[index++];
+          preview.hidden = false;
+          showSizePreview(position(mark, box), mark.r * box.scale, preview);
+          const { angle, stretch, bend, opacity } = shapeFor(mark);
+          const a = 50 + bend * 50, b = 100 - a;
+          preview.style.transform = `translate(-50%, -50%) rotate(${angle}rad) scale(${stretch}, ${1 / stretch})`;
+          preview.style.borderRadius = `${a}% ${b}% ${a}% ${b}% / ${b}% ${a}% ${b}% ${a}%`;
+          preview.style.opacity = layer.showingHelp ? .1 : opacity;
+        }
+      }
+      for (; index < previews.length; index++) previews[index].hidden = true;
     },
     invalidate,
   };
   return layer;
 }
 
-function drawPaintPulse({ x, y, radius, color, pulseStrength: strength }, elapsed) {
-  const duration = 720 + 760 * strength;
+function drawPaintPulse({ x, y, radius, color, pulseStrength: strength }, elapsed, duration = 720 + 760 * strength) {
   const t = elapsed / duration;
   if (t >= 1) return false;
 
@@ -676,6 +716,7 @@ function grainTile(circle, mask, strength, density) {
 }
 
 function drawCircles(now) {
+  if (painting?.presenting) return;
   painting?.project();
   const liquid = liquidity(now);
   // Keep the shared render gate open for the longest allowed group. Each
@@ -1161,9 +1202,9 @@ function updateSizePreview(now) {
   showSizePreview(point, currentHeldRadius(now));
 }
 
-function showSizePreview(point, radius) {
+function showSizePreview(point, radius, preview = sizePreview) {
   const diameter = radius * 2;
-  Object.assign(sizePreview.style, { left: `${point.x}px`, top: `${point.y + canvasTop()}px`, width: `${diameter}px`, height: `${diameter}px` });
+  Object.assign(preview.style, { left: `${point.x}px`, top: `${point.y + canvasTop()}px`, width: `${diameter}px`, height: `${diameter}px` });
 }
 
 let pointerContact;
@@ -1314,7 +1355,7 @@ document.addEventListener('portfolio-ball-options-change', (event) => {
   const { keys } = event.detail;
   document.documentElement.dataset.holdToGrow = String(ballOptions.variableSize);
   cancelHold();
-  if (keys.includes('snap')) retargetCircles(performance.now());
+  if (!painting && keys.includes('snap')) retargetCircles(performance.now());
   if (keys.includes('overlay')) {
     const now = performance.now();
     liquidTransition = { from: liquidity(now), to: ballOptions.overlay ? 0 : 1, start: now };

@@ -1515,8 +1515,15 @@ html { width: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   aspect-ratio: 1;
 }
 .paint-target > svg, .paint-board { position: absolute; inset: 0; width: 100%; height: 100%; }
-.paint-target > svg { pointer-events: none; overflow: visible; mix-blend-mode: multiply; opacity: .5; }
-.paint-target > svg.is-inside { opacity: .7; }
+.paint-target > svg {
+  --target-hover-opacity: .7;
+  --target-opacity: .5;
+  pointer-events: none;
+  overflow: visible;
+  mix-blend-mode: multiply;
+  opacity: var(--target-opacity);
+}
+.paint-target > svg.is-inside { --target-opacity: var(--target-hover-opacity); }
 @media (min-width: 801px) and (not (pointer: coarse)) {
   .metaball-painting:has(.play-model[open]) :is(.paint-target > svg, .paint-result-content) { opacity: .1; }
 }
@@ -1525,6 +1532,17 @@ html { width: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 :root[data-theme='dark'] .paint-target > svg { mix-blend-mode: hard-light; }
 .paint-target > svg path { stroke-linecap: round; stroke-width: 2.8; fill: none; stroke-linejoin: round; }
+.paint-message {
+  font-variant-numeric: tabular-nums;
+  position: absolute;
+  width: max-content;
+  font-size: 12px;
+  line-height: 13px;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+.paint-message .play-subtitle { white-space: normal; text-shadow: 0 0 6px var(--page-background); }
 .paint-result {
   position: absolute;
   translate: -50% -50%;
@@ -1611,25 +1629,162 @@ main[data-view="project"]:has(.project-view:not([hidden]) .paint-noise) .identit
   from { opacity: 1; }
   to { opacity: 0; }
 }
+.metaball-painting .play-readouts { display: flex; align-items: center; gap: 3ch; }
+.paint-best { display: inline-flex; align-items: center; gap: .75ch; }
+.paint-best svg { width: 16px; height: 16px; }
+.paint-best [data-best] { color: inherit; }
 .metaball-painting .play-panel { font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
+.metaball-painting .play-panel > .play-choice { --choice-step: 108px; }
+.metaball-painting .play-choice button:disabled { cursor: default; }
+.paint-settings button:disabled:not([aria-pressed='true']) { color: var(--text-secondary); opacity: .5; }
+.paint-progress {
+  font: 400 12px/1.5 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.paint-round-total, .paint-progress [role="timer"] { color: var(--text-secondary); }
+.paint-progress [role="timer"] { margin-inline-start: 1ch; }
+.metaball-painting:has(.play-panel > .paint-progress:not([hidden])) .play-header .play-subtitle { display: none; }
+.paint-scene { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.paint-scene > * { grid-area: 1 / 1; }
+.paint-target[inert] { visibility: hidden; }
+.paint-card {
+  width: min(300px, 100% - 24px);
+  max-height: 100%;
+  overflow: auto;
+  padding: 6px;
+  font: 400 12px/1.5 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  touch-action: pan-y;
+}
+.paint-card.is-counting {
+  width: 100%;
+  overflow: visible;
+  font: 400 min(136px, 28vw, 38dvh)/1.2 var(--font-display);
+}
+#paint-card-title:focus { outline: none; }
+@media (max-height: 620px) {
+  .paint-card .paint-report li, .paint-report .paint-time { min-height: 26px; }
+  .paint-card .paint-total { margin: 6px 0; font-size: 42px; }
+  .paint-card .paint-card-actions { margin-top: 10px; }
+}
+.paint-total {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 12px;
+  margin: 14px 0 8px;
+  font: 400 clamp(46px, 14vw, 60px)/1.1 var(--font-display);
+  letter-spacing: -.035em;
+}
+.paint-mark { position: relative; min-width: 1.9em; padding-block: .18em; }
+.paint-mark svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--letter-blue);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  filter: url(#paint-crayon);
+}
+.paint-total [data-average] { font-size: .55em; color: var(--text-secondary); }
+.paint-report ol { margin: 22px 0 0; padding: 0; }
+.paint-report li, .paint-time {
+  display: grid;
+  grid-template-columns: 1fr 2ch 1fr;
+  align-items: center;
+  min-height: 34px;
+  border-top: 1px solid color-mix(in srgb, var(--play-ink) 14%, transparent);
+  color: var(--text-secondary);
+  text-align: left;
+}
+.paint-report li span:first-child { color: var(--play-ink); }
+.paint-report li span:last-child, .paint-time span { grid-column: 3; text-align: right; }
+.paint-card-actions { display: flex; justify-content: center; gap: 8px; margin-top: 20px; }
+.paint-card-actions button {
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.paint-card-actions [data-ready] {
+  min-width: 92px;
+  background: color-mix(in srgb, var(--letter-green) 31%, var(--page-background));
+}
+.paint-card-actions button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.paint-card-actions button:active { scale: .95; }
+.paint-card-actions button:focus-visible { outline: 2px solid var(--play-stroke); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .paint-card:not([hidden]) { animation: paint-card-in 200ms ease-out; }
+  @keyframes paint-card-in { from { opacity: 0; translate: 0 8px; } }
+}
 .metaball-painting .play-actions { color: var(--play-ink); }
 .paint-settings { display: grid; justify-items: start; gap: 6px; }
 .paint-settings .play-choice { --choice-step: 108px; }
-.paint-difficulty { display: grid; gap: 3px; margin-top: 6px; }
-.paint-difficulty .play-choice { --choice-step: 72px; }
+.paint-difficulty { display: grid; gap: 3px; justify-self: stretch; }
+.paint-circles { margin-block: 6px; }
+.paint-difficulty .play-choice { --choice-step: 60px; justify-self: start; }
+.paint-circles button { display: grid; place-items: center; }
+.paint-difficulty button { min-width: 0; padding-inline: 0; }
 .metaball-painting [data-balls] {
   position: relative;
   overflow: hidden;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
-  color: var(--play-ink);
+  color: var(--text-secondary);
 }
+.paint-count { color: var(--play-ink); }
 .paint-digit { display: inline-block; }
 .paint-digit.is-outgoing { position: absolute; inset: 0 auto auto 0; }
 .metaball-painting .play-actions { margin-inline-start: -10px; }
 .play-action[data-action='next'] svg { overflow: hidden; }
 @media (min-width: 801px) and (not (pointer: coarse)) {
-  .metaball-painting .play-panel { overflow-y: auto; width: 256px; max-height: max(120px, 100dvh - 180px); }
+  /* Align the ink inside each pill with the panel labels. Keep the hit areas full size. */
+  .metaball-painting .play-choice button {
+    text-align: left;
+    padding-inline: 17px 0;
+  }
+  .metaball-painting .paint-circles button { justify-items: start; padding-inline-start: 14px; }
+  .metaball-painting .play-choice-pill {
+    width: calc(34px + var(--choice-content));
+    font-size: 14px;
+  }
+  .metaball-painting .play-panel > .play-choice { --choice-content: 8ch; }
+  .metaball-painting .play-panel > .play-choice:has([data-session="play"][aria-pressed="true"]) { --choice-content: 4ch; }
+  .paint-settings > .play-choice { --choice-content: 6ch; }
+  .paint-settings > .play-choice:has([data-mode="seconds"][aria-pressed="true"]) { --choice-content: 7ch; }
+  .paint-level { --choice-content: 1ch; }
+  .paint-circles { --choice-content: 14px; }
+  .metaball-painting .play-actions { margin-inline-start: -12px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .metaball-painting .play-choice-pill { transition-property: transform, background-color, width; transition-duration: 175ms, 110ms, 175ms; }
+  }
+  .metaball-painting .play-panel {
+    /* Move the former best-score row above the switch without moving the switch. */
+    --progress-space: calc(1.5em + 18px);
+    padding-block-start: calc(4px + var(--progress-space));
+    translate: 0 calc(-1 * var(--progress-space));
+    overflow-y: auto;
+    width: 256px;
+    max-height: max(120px, 100dvh - 180px);
+  }
+  .play-panel > .paint-progress {
+    position: absolute;
+    top: clamp(4px, 306px - 50dvh, 16px);
+    left: 18px;
+    color: var(--play-ink);
+    display: flex;
+    align-items: baseline;
+    gap: 1ch;
+  }
+  .play-panel > .paint-progress > :first-child::after { content: ' ·'; color: var(--text-secondary); }
 }
 @media (min-width: 801px) and (max-width: 1000px) and (not (pointer: coarse)) {
   .metaball-painting .play-header { display: grid; align-items: start; justify-items: start; gap: 16px; }
@@ -1647,9 +1802,12 @@ main[data-view="project"]:has(.project-view:not([hidden]) .paint-noise) .identit
     margin-inline: -16px;
     grid-template-columns: minmax(0, 1fr);
   }
+  .metaball-painting .play-header { gap: 0; }
   .paint-target { width: min(100%, var(--paint-space)); }
-  /* Avoid rasterizing fractal noise and displacement on every outline frame. */
-  .paint-target > svg path { filter: none; }
+  /* Touch has no hover. Boost only the dots and keep the outline at rest. */
+  .paint-target > svg { opacity: 1; transition: none; }
+  .paint-target > svg path { filter: none; opacity: var(--target-opacity); }
+  .paint-target > svg .paint-guides { opacity: var(--target-hover-opacity); }
   .paint-target > .play-subtitle {
     position: absolute;
     top: 50%;
@@ -1659,7 +1817,6 @@ main[data-view="project"]:has(.project-view:not([hidden]) .paint-noise) .identit
     pointer-events: none;
     opacity: 0;
   }
-  .paint-target:has(.paint-result:not([hidden])) > .play-subtitle { visibility: hidden; }
   .hair-summary, .metaball-painting .play-readouts {
     margin-top: 0;
     grid-row: 1;
@@ -1683,26 +1840,57 @@ main[data-view="project"]:has(.project-view:not([hidden]) .paint-noise) .identit
   .hair-total.hair-rate { display: block; grid-column: 1 / -1; }
   .hair-total[hidden] { display: none; }
   .hair-total output { color: var(--play-ink); }
-  .metaball-painting .play-readouts > :first-child::after { content: ' ·'; }
-  .metaball-painting [data-best] { display: none; }
+  .metaball-painting .play-readouts { justify-self: stretch; }
+  .play-readouts .paint-progress { display: contents; color: var(--play-ink); }
+  .play-readouts .paint-progress [role="timer"] { order: 1; margin-inline-start: auto; }
+  .play-readouts .paint-progress > :first-child::after,
+  .play-readouts [data-grade]::after { content: ' ·'; color: var(--text-secondary); }
+  .paint-best { display: none; }
   .metaball-painting :is(.play-actions, .play-settings-link) { grid-row: 2; }
   .metaball-painting .play-actions .play-action { width: 44px; height: 44px; }
   .paint-settings {
     grid-row: 3;
     justify-self: stretch;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 24px;
+    grid-template-columns: auto 1fr;
   }
   @media (min-width: 361px) {
     .paint-settings { margin-inline: -16px; }
   }
-  .paint-settings .play-choice { margin: 0; --choice-step: clamp(76px, 20vw, 88px); }
+  .paint-settings .play-choice { margin: 0; --choice-step: clamp(72px, 20vw, 88px); }
   .paint-settings .play-choice button { min-height: 44px; }
-  .paint-difficulty { margin: 0; }
-  .paint-difficulty > span { display: none; }
-  .paint-difficulty .play-choice { --choice-step: clamp(44px, 12vw, 56px); }
-  .metaball-painting .play-model { grid-row: 4; }
+  .paint-level {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline-start: 16px;
+  }
+  .paint-difficulty .play-choice { --choice-step: clamp(44px, 12vw, 56px); justify-self: end; }
+  .paint-circles { margin: 0; justify-self: end; }
+  .paint-circles > span { display: none; }
+  .metaball-painting .play-panel > .play-choice {
+    grid-row: 4;
+    margin: 12px 0 0;
+    width: auto;
+    justify-self: stretch;
+    --session-gap: 12px;
+    gap: var(--session-gap);
+  }
+  @media (min-width: 361px) {
+    .metaball-painting .play-panel > .play-choice { margin-inline: -16px; }
+  }
+  .metaball-painting .play-panel > .play-choice .play-choice-pill {
+    width: calc((100% - var(--session-gap)) / 2);
+    transform: translateX(calc(var(--choice-index) * (100% + var(--session-gap))));
+  }
+  .metaball-painting .play-panel > .play-choice button { min-height: 44px; }
+  .metaball-painting .play-model { grid-row: 5; }
+  @media (max-width: 360px) {
+    .paint-report ol { margin-top: 12px; }
+    .paint-card-actions button { padding-inline: 10px; }
+    .metaball-painting .play-readouts { gap: .5ch; letter-spacing: -.04em; }
+  }
 }
 
 /* Declare the drawing gesture before a touch starts, as in the painting game.

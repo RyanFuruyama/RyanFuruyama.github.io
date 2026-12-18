@@ -2,7 +2,7 @@
 export function createGridTextWash(onInvalidate = () => {}) {
   const playTargets = [
     '.hair-jar', '.play-title', '.play-subtitle', '.play-model summary',
-    '.play-readouts > *', '.play-choice button', '.hair-rate',
+    '.play-readouts > :not(.paint-progress)', '.paint-progress > *', '.play-choice button', '.hair-rate',
     '.paint-difficulty > span', '.paint-settings [data-balls]',
     '.play-panel .play-action',
   ].join(', ');
@@ -21,7 +21,11 @@ export function createGridTextWash(onInvalidate = () => {}) {
   }
   const invalidate = () => { dirty = true; onInvalidate(); };
   new MutationObserver((records) => {
-    const affectsWash = records.some(({ target }) => {
+    const affectsWash = records.some(({ target, type, addedNodes, removedNodes }) => {
+      // Tabular digits keep the timer's wash the same size until the minute count gains a digit.
+      if (type === 'childList' && target.matches('.paint-progress [role="timer"]') &&
+          addedNodes.length === 1 && removedNodes.length === 1 &&
+          addedNodes[0].length === removedNodes[0].length) return false;
       const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
       return !element?.closest('.play-readouts output, .project-menu-surface');
     });

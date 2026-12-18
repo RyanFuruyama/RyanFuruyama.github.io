@@ -23,6 +23,40 @@ export function gradeFor(percent) {
   return 'F';
 }
 
+export const PLAY_ROUNDS = 5;
+
+export class PaintingRun {
+  constructor(started) {
+    this.started = started;
+    this.rounds = [];
+  }
+  get total() { return this.rounds.reduce((sum, round) => sum + round.percent, 0); }
+  get percent() { return this.total / this.rounds.length; }
+  get grade() { return this.rounds.length ? gradeFor(this.percent) : '—'; }
+  get complete() { return this.rounds.length === PLAY_ROUNDS; }
+  get paused() { return this.pausedAt !== undefined; }
+  elapsedAt(now) { return (this.pausedAt ?? now) - this.started; }
+  resume(now) {
+    if (!this.paused || this.complete) return;
+    this.started += now - this.pausedAt;
+    this.pausedAt = undefined;
+  }
+
+  // Only settled shots count. A legal undo can reopen the current round
+  // until the next arrow is pressed or the report card is issued.
+  record(round, result, now) {
+    if (this.paused || round !== this.rounds.length + 1) return;
+    this.rounds.push({ percent: result.percent, grade: result.grade });
+    this.pausedAt = now;
+    if (this.complete) this.elapsed = this.elapsedAt(now);
+  }
+  reopen(round, now) {
+    if (this.complete || round !== this.rounds.length) return;
+    this.rounds.pop();
+    this.resume(now);
+  }
+}
+
 // The same compact-support field and threshold used by the homepage metaballs.
 // A single ball has an exact visible radius of r, and nearby balls merge.
 export function contribution(x, y, ball) {
@@ -44,10 +78,11 @@ export function radiusAt(elapsed, { minimum, duration } = defaultSizing) {
   return sizedRadius(BOARD_SIZE, BOARD_SIZE, { elapsed, minimum, duration });
 }
 
-export const difficulties = { easy: [1, 1], medium: [2, 3], hard: [4, 6] };
+const circleRanges = { single: [1, 1], few: [2, 3], many: [4, 6] };
+export const difficulties = ['chill', 'normal', 'hard', 'extra'];
 
-export function precisionTarget(difficulty, random = Math.random, mobile = false) {
-  const [low, high] = difficulties[difficulty];
+export function precisionTarget(circles, random = Math.random, mobile = false) {
+  const [low, high] = circleRanges[circles];
   const count = low + Math.floor(random() * (high - low + 1));
   if (count === 1) {
     const r = mobile ? 155 + random() * 95 : 70 + random() * 180;
@@ -176,6 +211,45 @@ export function targetContains(x, y, target) {
   return fieldAt(x, y, target.balls) >= FIELD_THRESHOLD;
 }
 
+export const ROUND_GRACE = 4;
+const rays = Array.from({ length: 128 }, (_, i) => {
+  const angle = i * 2 * Math.PI / 128;
+  return [Math.cos(angle), Math.sin(angle)];
+});
+
+// Only measure the growing ball. Existing paint and the landing ripple don't count.
+function ballSpill(ball, target) {
+  if (target.balls.length === 1) return precisionScore(ball, target.balls[0]).spill;
+  const { x, y, r } = ball;
+  if (target.balls.some(b => Math.hypot(x - b.x, y - b.y) + r <= b.r)) return 0;
+
+  // Integrate circular sectors. Check intermediate radii too, since a ray can
+  // exit a concave outline and re-enter another lobe before reaching the rim.
+  const centerInside = targetContains(x, y, target);
+  let outside = 0;
+  for (const [dx, dy] of rays) {
+    const rx = dx * r, ry = dy * r;
+    let inside = centerInside;
+    let start = 0;
+    for (let step = 1; step <= 8; step++) {
+      let high = step / 8;
+      if (targetContains(x + rx * high, y + ry * high, target) === inside) continue;
+      let low = high - 1 / 8;
+      for (let i = 0; i < 11; i++) {
+        const mid = (low + high) / 2;
+        if (targetContains(x + rx * mid, y + ry * mid, target) === inside) low = mid;
+        else high = mid;
+      }
+      const edge = (low + high) / 2;
+      if (!inside) outside += edge * edge - start * start;
+      start = edge;
+      inside = !inside;
+    }
+    if (!inside) outside += 1 - start * start;
+  }
+  return 100 * outside / rays.length;
+}
+
 export function precisionScore(ball, target) {
   const r = ball.r, R = target.r, d = Math.hypot(ball.x - target.x, ball.y - target.y);
   let intersection = 0;
@@ -226,7 +300,8 @@ export class PaintingGame {
     this.random = random;
     this.setMobile(mobile);
     this.mode = 'firsts';
-    this.difficulty = 'medium';
+    this.circles = 'few';
+    this.difficulty = 'normal';
     this.round = 1;
     this.reset(true);
   }
@@ -234,51 +309,112 @@ export class PaintingGame {
     this.mobile = mobile;
     this.sizing = { ...(mobile ? mobileSizing : defaultSizing) };
   }
+  get active() { return this.holds.size ? this.holds.values().next().value : null; }
+  get pending() { return this.flights[0]; }
   get limit() { return this.target.balls.length; }
   get paint() { return [...this.starters, ...this.balls]; }
-  get canPaint() { return !this.result && this.balls.length < this.limit; }
-  configure({ mode = this.mode, difficulty = this.difficulty } = {}) {
-    if (!Object.hasOwn(difficulties, difficulty) || !['firsts', 'seconds'].includes(mode)) throw new Error('Unknown game setting');
+  // Only accepted X shots spend grace. Undoing one after a mode switch refunds it.
+  get grace() {
+    return Math.max(0, this.balls.reduce((left, ball) => left - (ball.graceSpent ?? 0), ROUND_GRACE));
+  }
+  get hasSpill() {
+    return this.flights.some(shot => shot.spill > 1e-9) || this.misses > 0 || this.grace < ROUND_GRACE - 1e-9;
+  }
+  get remaining() { return this.limit - this.balls.length - this.flights.length - Math.max(0, this.misses - 1); }
+  get canPaint() { return !this.result && this.remaining > this.holds.size; }
+  get canUndo() {
+    const slot = this.balls.length - 1;
+    return !this.pending && !this.active && slot >= 0 && (this.difficulty === 'chill' ||
+      (this.difficulty === 'normal' && !this.undone.has(slot)));
+  }
+  configure({ mode = this.mode, circles = this.circles, difficulty = this.difficulty } = {}) {
+    if (!Object.hasOwn(circleRanges, circles) || !difficulties.includes(difficulty) || !['firsts', 'seconds'].includes(mode)) throw new Error('Unknown game setting');
+    if (mode === this.mode && circles === this.circles) {
+      if (difficulty !== this.difficulty && (this.balls.length || this.pending || this.misses || this.undone.size)) {
+        this.mixedDifficulty = true;
+      }
+      this.difficulty = difficulty;
+      return;
+    }
     this.mode = mode;
+    this.circles = circles;
     this.difficulty = difficulty;
     this.round = 1;
     this.reset(true);
   }
   reset(newTarget = false) {
     this.balls = [];
-    this.active = null;
+    this.misses = 0;
+    this.flights = [];
+    this.mixedDifficulty = false;
+    this.feedback = '';
+    this.undone = new Set();
+    this.holds = new Map();
     this.result = null;
     this.previewScore = null;
     if (newTarget) {
-      this.target = precisionTarget(this.difficulty, this.random, this.mobile);
+      this.target = precisionTarget(this.circles, this.random, this.mobile);
       this.starters = this.mode === 'seconds' ? startingBalls(this.target, this.random) : [];
     }
   }
-  begin(x, y, now) {
-    if (!this.canPaint || this.active || x < 0 || y < 0 || x > BOARD_SIZE || y > BOARD_SIZE) return false;
-    this.active = { x, y, r: radiusAt(0, this.sizing), started: now };
+  // Reserve one slot per contact. Only a release spends the shot.
+  begin(x, y, now, id = 'keyboard') {
+    if (!this.canPaint || this.holds.has(id) || x < 0 || y < 0 || x > BOARD_SIZE || y > BOARD_SIZE) return false;
+    this.holds.set(id, { x, y, r: radiusAt(0, this.sizing), started: now });
     return true;
   }
-  grow(now) { if (this.active) this.active.r = radiusAt(now - this.active.started, this.sizing); }
-  release(now) {
-    if (!this.active) return false;
-    this.grow(now); const { started, ...ball } = this.active;
-    this.balls.push(ball); this.active = null;
-    if (this.balls.length >= this.limit) this.finish();
+  grow(now) {
+    for (const hold of this.holds.values()) hold.r = radiusAt(now - hold.started, this.sizing);
+  }
+  release(now, id = 'keyboard') {
+    const hold = this.holds.get(id);
+    if (!hold) return false;
+    this.holds.delete(id);
+    const ball = { x: hold.x, y: hold.y, r: radiusAt(now - hold.started, this.sizing) };
+    // Simultaneous shots fly together, but spend shared grace in release order.
+    if (this.difficulty === 'extra') this.flights.push({ ball, spill: ballSpill(ball, this.target) });
+    else {
+      this.feedback = '';
+      this.accept(ball);
+    }
+    return true;
+  }
+  accept(ball) {
+    this.balls.push(ball);
+    if (!this.remaining) this.finish();
     else this.previewScore = scorePainting(this.paint, this.target);
-    return true;
   }
-  cancel() { this.active = null; }
+  // Only the renderer knows when the incoming ball has stopped moving.
+  settle() {
+    if (!this.pending) return;
+    const { ball, spill } = this.flights.shift();
+    this.feedback = '';
+    const balance = this.grace - spill;
+    if (balance >= -1e-9) {
+      ball.graceSpent = spill;
+      this.accept(ball);
+      return this.grace;
+    }
+    this.misses++;
+    this.feedback = this.misses === 1 ? 'extra ball' : 'ob';
+    if (!this.remaining) this.finish();
+    // Show the overrun during the countdown without charging discarded paint.
+    return balance;
+  }
+  cancel(id) {
+    if (id === undefined) this.holds.clear();
+    else this.holds.delete(id);
+  }
   undo() {
-    this.cancel();
-    if (!this.balls.length) return false;
+    if (!this.canUndo) return false;
+    this.undone.add(this.balls.length - 1);
     this.balls.pop(); this.result = null;
     this.previewScore = this.balls.length ? scorePainting(this.paint, this.target) : null;
     return true;
   }
   finish() {
-    if (this.active || this.balls.length < this.limit) return null;
-    this.result = this.mode === 'firsts' && this.limit === 1
+    if (this.active || this.pending || this.remaining) return null;
+    this.result = this.mode === 'firsts' && this.limit === 1 && this.balls.length
       ? precisionScore(this.balls[0], this.target.balls[0])
       : scorePainting(this.paint, this.target);
     this.result.grade = gradeFor(this.result.percent);
