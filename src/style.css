@@ -730,7 +730,7 @@ main:not([data-view='home']) { touch-action: pan-y pinch-zoom; }
   }
 }
 
-.mobile-header, .project-menu-toggle, .project-menu-surface { display: none; }
+.mobile-header { display: none; }
 @media (max-width: 800px), (pointer: coarse) {
   /* Match the 16px theme icon's 1px line at every control size. */
   :is(button, summary, .control-icon) svg[stroke] :is(path, circle, rect, line) {
@@ -742,7 +742,6 @@ main:not([data-view='home']) { touch-action: pan-y pinch-zoom; }
     stroke-width: 2px;
   }
 }
-.project-menu-surface { opacity: 0; }
 @media (max-width: 800px), (pointer: coarse) {
   main:not([data-view='home']) > .identity { display: none; }
   .mobile-header {
@@ -761,7 +760,7 @@ main:not([data-view='home']) { touch-action: pan-y pinch-zoom; }
   }
   /* Keep the fixed status-bar edge transparent on every route. Only
      frost the controls when reading content has scrolled underneath. */
-  :root:not(.play-detail) main:not([data-view='home'], .menu-open) .mobile-header.over-content::before {
+  :root:not(.play-detail) main:not([data-view='home']) .mobile-header.over-content::before {
     content: '';
     position: absolute;
     inset: env(safe-area-inset-top, 0px) 0 0;
@@ -773,8 +772,7 @@ main:not([data-view='home']) { touch-action: pan-y pinch-zoom; }
   }
   .mobile-header.is-scrolled-away { transform: translateY(-100%); }
   .mobile-header:has(:focus-visible) { transform: translateY(0); }
-  .mobile-header-center { grid-column: 2; grid-row: 1; display: flex; align-items: center; justify-self: center; }
-  .mobile-header-name { display: flex; align-items: center; height: 44px; margin: 0; white-space: nowrap; font: 400 14px/24px var(--font-mono); letter-spacing: -.025em; }
+  .mobile-header-name { grid-column: 2; grid-row: 1; justify-self: center; display: flex; align-items: center; height: 44px; margin: 0; white-space: nowrap; font: 400 14px/24px var(--font-mono); letter-spacing: -.025em; }
   .mobile-header-back, .mobile-header-theme { display: flex; align-items: center; min-height: 44px; }
   .mobile-header-back { grid-column: 1; grid-row: 1; }
   .mobile-header-theme { grid-column: 3; grid-row: 1; justify-content: flex-end; }
@@ -1232,8 +1230,7 @@ body:not(.typography-playground) .play-length {
   .work-stage:not(.page-snapshot) :is(.hair-scene, .paint-target) > .play-subtitle {
     animation: jar-intro 600ms ease-out 10s both;
   }
-  :root.is-navigating :is(.hair-scene, .paint-target) > .play-subtitle,
-  :root main.menu-open :is(.hair-scene, .paint-target) > .play-subtitle { animation-play-state: paused; }
+  :root.is-navigating :is(.hair-scene, .paint-target) > .play-subtitle { animation-play-state: paused; }
   .play-project {
     --play-bottom-gap: max(0px, env(safe-area-inset-bottom, 0px) - 4px);
     --play-readout-height: 32px;
@@ -1306,55 +1303,7 @@ body:not(.typography-playground) .play-length {
 }
 @media (max-width: 800px), (pointer: coarse) {
   .play-project { --play-title-top: calc(env(safe-area-inset-top, 0px) + 44px); }
-  :root[data-view='project'] .nav-backdrop { display: none; }
-  main[data-view='project'] .project-menu-toggle {
-    touch-action: manipulation;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-  main.menu-open { --menu-ink: #0e1b11; z-index: 14; }
-  :root:not([data-theme='dark']) main.menu-open:is([data-menu-color='red'], [data-menu-color='green']) { --menu-ink: #fff9ef; }
-  main.menu-open .mobile-header.menu-ink { color: var(--menu-ink); }
-  main.menu-open .mobile-header { touch-action: none; }
-  main[data-view='project'] .project-menu-surface {
-    display: block;
-    visibility: hidden;
-    transform-origin: top;
-    top: 0;
-    position: absolute;
-    inset-inline: 0;
-    /* Match the grid's lower overscan while Safari's toolbar is expanded. */
-    height: calc(100lvh + 60px);
-    z-index: 7;
-    overflow: hidden;
-  }
-  main.menu-open[data-view='project'] .project-menu-surface { visibility: visible; opacity: 1; }
-  :root .project-menu-surface > .bottom-nav {
-    position: static;
-    height: 100dvh;
-    flex-direction: column;
-    align-items: center;
-    justify-content: safe center;
-    gap: clamp(8px, 3dvh, 32px);
-    padding: calc(52px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border-radius: 0;
-    background: transparent;
-    color: var(--menu-ink);
-  }
-  .project-menu-surface .bottom-nav button {
-    font: 400 clamp(40px, min(15vw, 14dvh), 92px)/1.15 var(--font-display) !important;
-    letter-spacing: -.04em !important;
-  }
+  :root[data-view='project'] :is(.bottom-nav, .nav-backdrop) { display: none; }
 }
 
 .work-asset-frame { position: relative; width: 100%; margin-inline: auto; min-width: 0; }

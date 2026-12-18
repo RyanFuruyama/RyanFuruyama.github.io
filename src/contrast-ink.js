@@ -31,7 +31,7 @@ const text = [
 ].join(',');
 const controls = [
   '.control-icon', '.switch-track', '.theme-switch > svg', '.project-back',
-  '.project-menu-toggle', '.mobile-header-name', '.play-action:not(.hair-color-toggle)', '.hair-color-picker', '.play-model:not([open]) summary',
+  '.mobile-header-name', '.play-action:not(.hair-color-toggle)', '.hair-color-picker', '.play-model:not([open]) summary',
   '.play-settings-link', '.identity-letter',
 ].join(',');
 
@@ -121,7 +121,7 @@ export function createContrastInk(canvas, getBounds) {
     const updates = new Map();
     const candidates = new Set();
     for (const node of document.querySelectorAll(text + ',' + controls)) {
-      if (node.closest('[hidden], .page-snapshot, .project-menu-surface, .hair-options, .hair-color-dialog, .menu-open .mobile-header, .hair-picker:has([aria-expanded=true])')) continue;
+      if (node.closest('[hidden], .page-snapshot, .hair-options, .hair-color-dialog, .hair-picker:has([aria-expanded=true])')) continue;
       if (node.matches('.text-wash') && node.querySelector('.identity-letter')) continue;
       // For wrapped prose, align a single image across the entire paragraph.
       candidates.add(node.matches('.text-wash:only-child') ? node.parentElement : node);

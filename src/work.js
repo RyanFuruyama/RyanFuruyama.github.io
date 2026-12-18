@@ -1,8 +1,7 @@
-import { nextPlayColor } from './play-ui.js?v=5';
 import { createMediaManager, freezeMedia } from './media.js?v=7';
 import { mediaQueries, assetFrameSize } from './media-assets.js?v=5';
 import { renderCaseStudyContent } from './case-study.js?v=22';
-import { createMetaballPainting, createTargetColoringPreview } from './metaball-painting.js?v=111';
+import { createMetaballPainting, createTargetColoringPreview } from './metaball-painting.js?v=112';
 import { createBitCard } from './bit-card.js?v=51';
 import { attachBitSparkle } from './bit-sparkle.js?v=3';
 import { playProjectSparkle } from './project-sparkle.js?v=11';
@@ -98,129 +97,14 @@ backControl.before(backPlaceholder);
 let lastHeaderScroll = 0;
 let headerTravel = 0;
 
-const menuToggle = mobileHeader.querySelector('.project-menu-toggle');
 const navigation = document.querySelector('.bottom-nav');
-const navBackdrop = document.querySelector('.nav-backdrop');
-const homeNav = navigation.querySelector('.home-nav');
-const menuSurface = main.querySelector('.project-menu-surface');
-const [topLine, bottomLine] = menuToggle.querySelectorAll('path');
-let menuColor, menuFrame, iconAngle = 0, menuScale = 0;
-let menuClosing, resolveClose;
-
-function animateMenu(open) {
-  const drop = 150, fade = 150;
-  const startScale = menuScale;
-  const startOpacity = Number(menuSurface.style.opacity || 1);
-  const travel = drop * (open ? 1 - startScale : startScale);
-  const duration = open ? travel + fade : travel;
-  const turn = open ? 220 : duration;
-  const startAngle = iconAngle;
-  const endAngle = open ? 45 : 0;
-  let elapsed = 0, previous = performance.now();
-  function frame() {
-    // A busy frame must not spend the entire reveal before the next paint.
-    const now = performance.now();
-    elapsed = reduced.matches ? duration : Math.min(duration, elapsed + Math.min(32, now - previous));
-    previous = now;
-    const progress = turn ? Math.min(1, elapsed / turn) : 1;
-    iconAngle = startAngle + (endAngle - startAngle) * progress;
-    const offset = 3 * (1 - iconAngle / 45);
-    topLine.setAttribute('transform', `translate(0 ${-offset}) rotate(${iconAngle} 12 12)`);
-    bottomLine.setAttribute('transform', `translate(0 ${offset}) rotate(${-iconAngle} 12 12)`);
-    menuScale = open ? Math.min(1, startScale + elapsed / drop) : Math.max(0, startScale - elapsed / drop);
-    menuSurface.style.transform = `scaleY(${menuScale})`;
-    const fillProgress = travel ? Math.min(1, elapsed / travel) : 1;
-    const fillOpacity = open
-      ? startOpacity + (1 - startOpacity) * fillProgress
-      : startOpacity * (1 - fillProgress);
-    menuSurface.style.opacity = String(fillOpacity);
-    // Switch ink at the contrast crossover without fading the header controls.
-    mobileHeader.classList.toggle('menu-ink', fillOpacity > .55 && menuScale > .04);
-    if (open) navigation.style.opacity = String(Math.max(0, (elapsed - travel) / fade));
-    if (elapsed < duration) {
-      menuFrame = requestAnimationFrame(frame);
-    } else if (open) {
-      menuSurface.style.removeProperty('transform');
-      menuSurface.style.removeProperty('opacity');
-      navigation.style.removeProperty('opacity');
-      menuSurface.inert = false;
-      if (document.activeElement === menuToggle) homeNav.focus({ preventScroll: true });
-    } else finishMenuClose();
-  }
-  frame();
-}
-
-function finishMenuClose() {
-  cancelAnimationFrame(menuFrame);
-  menuScale = iconAngle = 0;
-  topLine.setAttribute('transform', 'translate(0 -3)');
-  bottomLine.setAttribute('transform', 'translate(0 3)');
-  mobileHeader.classList.remove('menu-ink');
-  main.classList.remove('menu-open');
-  hairToy?.setSuspended(busy && nativeScroll.matches);
-  stage.inert = false;
-  menuSurface.removeAttribute('style');
-  navigation.style.removeProperty('opacity');
-  delete main.dataset.menuColor;
-  resolveClose?.();
-  menuClosing = resolveClose = undefined;
-}
-
-function setProjectMenu(open) {
-  if (open === (menuToggle.getAttribute('aria-expanded') === 'true')) return menuClosing;
-  cancelAnimationFrame(menuFrame);
-  if (open) {
-    if (!menuClosing) {
-      menuColor = nextPlayColor(menuColor);
-      menuSurface.style.backgroundColor = `var(--letter-${menuColor})`;
-      main.dataset.menuColor = menuColor;
-    }
-    resolveClose?.();
-    menuClosing = resolveClose = undefined;
-    hairToy?.setSuspended(true);
-    main.classList.add('menu-open');
-    mobileHeader.classList.remove('is-scrolled-away');
-    stage.inert = true;
-    positionMenu();
-  } else {
-    navigation.style.opacity = '0';
-    menuSurface.inert = true;
-    menuToggle.focus({ preventScroll: true });
-    menuClosing = new Promise(resolve => { resolveClose = resolve; });
-  }
-  menuToggle.setAttribute('aria-expanded', String(open));
-  menuToggle.setAttribute('aria-label', open ? 'close menu' : 'menu');
-  animateMenu(open);
-  return menuClosing;
-}
-function positionMenu() {
-  if (!main.classList.contains('menu-open')) return;
-  menuSurface.style.top = `${window.scrollY}px`;
-}
-window.addEventListener('resize', positionMenu);
-window.addEventListener('scroll', positionMenu, { passive: true });
-menuToggle.addEventListener('click', () => {
-  if (!busy) setProjectMenu(menuToggle.getAttribute('aria-expanded') !== 'true');
-});
 
 function syncMobileHeader() {
   const active = nativeScroll.matches;
-  setProjectMenu(false);
-  if (menuClosing) finishMenuClose();
-  // Keep the same links and handlers in both layouts.
-  if (active && view === 'project') {
-    menuSurface.append(navigation);
-    homeNav.hidden = false;
-    playNav?.removeAttribute('aria-current');
-  } else if (navigation.parentElement === menuSurface) {
-    homeNav.hidden = true;
-    navBackdrop.after(navigation);
-    if (view === 'project' && selected.project.section === 'play') playNav?.setAttribute('aria-current', 'page');
-  }
   mobileHeader.hidden = !active;
   mobileHeader.classList.remove('is-scrolled-away');
   identity.inert = active && view !== 'home';
-  mobileHeader.querySelector('.mobile-header-name').hidden = view === 'home' || view === 'project';
+  mobileHeader.querySelector('.mobile-header-name').hidden = view === 'home';
   extraControls.classList.toggle('mobile-ball-controls', active);
   if (active) {
     mobileHeader.querySelector('.mobile-header-back').append(backControl);
@@ -231,6 +115,8 @@ function syncMobileHeader() {
     controlsPlaceholder.after(extraControls);
     extraControls.after(themeControl);
   }
+  const destination = view === 'project' ? selected.project.section || 'work' : 'home';
+  backControl.setAttribute('aria-label', `back to ${destination}`);
   backControl.hidden = active ? view === 'home' : view !== 'project';
   lastHeaderScroll = scrollPosition();
   mobileHeader.classList.toggle('over-content', lastHeaderScroll > 24);
@@ -249,7 +135,7 @@ document.fonts.ready.then(scheduleMobileControls);
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(scheduleMobileControls).observe(identityCopy);
 
 function updateHeaderOnScroll() {
-  if (mobileHeader.hidden || main.classList.contains('menu-open')) return;
+  if (mobileHeader.hidden) return;
   const top = scrollPosition();
   mobileHeader.classList.toggle('over-content', top > 24);
   const delta = top - lastHeaderScroll;
@@ -300,7 +186,6 @@ function animateControls(open) {
   });
 }
 function sizeNavBackdrop() {
-  if (navigation.closest('main')) return;
   const bounds = navigation.getBoundingClientRect();
   document.documentElement.style.setProperty('--nav-width', `${bounds.width}px`);
   document.documentElement.style.setProperty('--nav-height', `${bounds.height}px`);
@@ -352,7 +237,6 @@ function beginNavigation(next, project, restoring) {
     history.pushState({ view: next, scrollTop: 0, indexScroll }, '', path);
   }
   setTransitionBusy(true);
-  return setProjectMenu(false);
 }
 
 function projectCard(project) {
@@ -564,7 +448,7 @@ function setView(next, animate = true) {
   playNav?.removeAttribute('aria-current');
   aboutNav.removeAttribute('aria-current');
   if (next === 'work') nav.setAttribute('aria-current', 'page');
-  if (next === 'play' || (next === 'project' && !nativeScroll.matches && selected.project.section === 'play')) playNav?.setAttribute('aria-current', 'page');
+  if (next === 'play' || (next === 'project' && selected.project.section === 'play')) playNav?.setAttribute('aria-current', 'page');
   if (next === 'about') aboutNav.setAttribute('aria-current', 'page');
   scrollTotal = 0;
   main.style.setProperty('--scroll-pressure', '0');
@@ -724,7 +608,7 @@ async function slidePage(outgoing, direction = -1) {
 async function openProject(project, card, route) {
   if (busy || (!route && view !== (project.section || 'work'))) return;
   indexScroll = route?.indexScroll ?? scrollPosition();
-  await beginNavigation('project', project, route);
+  beginNavigation('project', project, route);
   selected = { project, card };
   const box = card.querySelector('.work-box');
   box.querySelector('.work-sparkle')?.remove();
@@ -745,7 +629,7 @@ async function goBack(focusReturn = false, route) {
   if (busy || view === 'home') return;
   const returningProject = view === 'project' && route?.view !== 'home';
   const destination = returningProject ? selected.project.section || 'work' : 'home';
-  await beginNavigation(destination, null, route);
+  beginNavigation(destination, null, route);
   if (returningProject) {
     const outgoing = snapshotPage();
     setView(destination);
@@ -780,19 +664,18 @@ async function transitionHome(focusReturn = false) {
 async function showHome(event) {
   event.preventDefault();
   if (busy || view === 'home') return;
-  await beginNavigation('home');
+  beginNavigation('home');
   await transitionHome();
   setTransitionBusy(false);
   lockedUntil = performance.now() + 850;
   saveView();
 }
-homeNav.addEventListener('click', showHome);
 document.querySelectorAll('.home-link').forEach((link) => link.addEventListener('click', showHome));
 
 async function showWork(next = 'work', route) {
   if (busy || view === next) return;
   const fromHome = view === 'home';
-  await beginNavigation(next, null, route);
+  beginNavigation(next, null, route);
   const outgoing = fromHome ? null : await prepareOutgoingPage();
   if (!reduced.matches && fromHome) main.classList.add('is-page-sliding');
   setView(next);
@@ -807,7 +690,7 @@ async function showWork(next = 'work', route) {
 nav.addEventListener('click', () => view === 'project' && selected.project.section !== 'play' ? goBack() : showWork());
 playNav?.addEventListener('click', () => view === 'project' && selected.project.section === 'play' ? goBack() : showWork('play'));
 aboutNav.addEventListener('click', () => showWork('about'));
-document.querySelector('.project-back').addEventListener('click', () => goBack(true));
+backControl.addEventListener('click', () => goBack(true));
 projectFooter.querySelector('a').addEventListener('click', (event) => {
   event.preventDefault();
   goBack(true);
@@ -856,7 +739,6 @@ function atWorkEnd() {
 let lastReadingWheel = -Infinity;
 let lastReadingDelta = 0;
 window.addEventListener('wheel', (event) => {
-  if (main.classList.contains('menu-open')) return;
   if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
   if (busy) {
     if (!usesNativeReadingScroll()) event.preventDefault();
@@ -887,7 +769,7 @@ let touchStartedAtTop;
 let touchStartedAtEnd;
 function setTransitionBusy(active) {
   busy = active;
-  hairToy?.setSuspended(nativeScroll.matches && (busy || main.classList.contains('menu-open')));
+  hairToy?.setSuspended(nativeScroll.matches && busy);
   if (!active && pendingRoute) queueMicrotask(followHistory);
   transitionScroll = active ? scrollPosition() : undefined;
   document.documentElement.classList.toggle('is-navigating', active);
@@ -939,10 +821,6 @@ window.addEventListener('touchend', (event) => {
 }, { passive: true });
 window.addEventListener('touchcancel', () => { touchY = undefined; }, { passive: true });
 window.addEventListener('keydown', (event) => {
-  if (main.classList.contains('menu-open')) {
-    if (event.key === 'Escape') { event.preventDefault(); setProjectMenu(false); }
-    return;
-  }
   if (event.target.closest('.metaball-painting') || event.target.closest('input, textarea, select') || event.altKey || event.metaKey || event.ctrlKey) return;
   if (event.key === 'Escape') { event.preventDefault(); goBack(true); }
   if (view === 'home' && ['ArrowDown', 'PageDown', ' '].includes(event.key) && event.target === document.body) {

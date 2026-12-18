@@ -16,7 +16,7 @@
     <link rel="icon" type="image/svg+xml" href="/public/favicon.svg" />
     <link rel="preload" href="/public/fonts/ibm-plex-mono-400.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="/src/fonts.css?v=1" />
-    <link rel="stylesheet" href="/src/style.css?v=403" />
+    <link rel="stylesheet" href="/src/style.css?v=404" />
   </head>
   <body>
     <canvas id="graph-paper" aria-hidden="true"></canvas>
@@ -42,17 +42,9 @@
       </button>
       <header class="mobile-header" aria-label="site header" hidden>
         <div class="mobile-header-back"></div>
-        <div class="mobile-header-center">
-          <a class="home-link mobile-header-name" href="#home">Ryan Furuyama</a>
-          <button class="project-menu-toggle" type="button" aria-label="menu" aria-controls="main-navigation" aria-expanded="false">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
-              <path d="M3 12h18" transform="translate(0 -3)"/><path d="M3 12h18" transform="translate(0 3)"/>
-            </svg>
-          </button>
-        </div>
+        <a class="home-link mobile-header-name" href="/">Ryan Furuyama</a>
         <div class="mobile-header-theme"></div>
       </header>
-      <div class="project-menu-surface" inert></div>
       <section class="work-stage" aria-label="selected work" hidden>
         <div class="work-index">
           <h2 class="section-label body-large" id="selected-work" tabindex="-1">selected work</h2>
@@ -114,8 +106,7 @@
       </section>
     </main>
     <div class="nav-backdrop" aria-hidden="true"></div>
-    <nav id="main-navigation" class="bottom-nav" aria-label="main navigation">
-      <button type="button" class="home-nav" hidden>home</button>
+    <nav class="bottom-nav" aria-label="main navigation">
       <button type="button" class="work-nav">work</button>
       <button type="button" class="play-nav">play</button>
       <button type="button" class="about-nav">about</button>
@@ -126,6 +117,6 @@
     <script type="module" src="/src/ball-controls.js?v=69"></script>
     <script type="module" src="/src/identity.js?v=7"></script>
     <script type="module" src="/src/resume-share.js?v=3"></script>
-    <script type="module" src="/src/work.js?v=445"></script>
+    <script type="module" src="/src/work.js?v=446"></script>
   </body>
 </html>

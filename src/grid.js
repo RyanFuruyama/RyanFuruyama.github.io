@@ -1,6 +1,6 @@
 import { createParticleNoise, getParticleSettings } from './particle-noise.js?v=24';
-import { createGridTextWash } from './grid-text-wash.js?v=14';
-import { createContrastInk } from './contrast-ink.js?v=1';
+import { createGridTextWash } from './grid-text-wash.js?v=15';
+import { createContrastInk } from './contrast-ink.js?v=2';
 import { createMobileMetaballs } from './mobile-metaballs.js?v=18';
 import { renderOptions as ballOptions, defaultRadius, sizedRadius, contactRadius, touchDiameter, TouchSizeHistory, snapPoint, coarsePointerQuery, variableSizingAvailable, noiseOpacity, noiseRefreshRate, noiseDensity } from './ball-settings.js?v=28';
 
@@ -1180,7 +1180,7 @@ window.addEventListener('pageshow', resize);
 let touchStart;
 let touchDragged = false;
 function canCreateBall(target) {
-  if (painting || target.closest('main.menu-open, .ball-control-unit, .play-panel, .metaball-painting')) return false;
+  if (painting || target.closest('.ball-control-unit, .play-panel, .metaball-painting')) return false;
   const control = target.closest('a, button, input, textarea, select, [role="button"]');
   return !control || (!control.disabled && !control.matches('.ball-control') && control.matches('.theme-switch, .bottom-nav button, .home-link'));
 }

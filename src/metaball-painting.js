@@ -1,5 +1,5 @@
 import { PaintingGame, PaintingRun, PLAY_ROUNDS, difficulties, fieldOutline, targetContains, pulseStrength, BOARD_SIZE } from './metaball-game.js?v=25';
-import { createPaintingLayer } from './grid.js?v=197';
+import { createPaintingLayer } from './grid.js?v=198';
 import { addSettingsLink, icon, playHeader, playAbout, playChoice, selectChoice, nextPlayColor, crayonFilter } from './play-ui.js?v=5';
 
 const difficultyLabels = { chill: '0', normal: '1', hard: '2', extra: 'X' };

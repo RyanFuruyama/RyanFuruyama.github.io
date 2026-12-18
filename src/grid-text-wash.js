@@ -27,7 +27,7 @@ export function createGridTextWash(onInvalidate = () => {}) {
           addedNodes.length === 1 && removedNodes.length === 1 &&
           addedNodes[0].length === removedNodes[0].length) return false;
       const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
-      return !element?.closest('.play-readouts output, .project-menu-surface');
+      return !element?.closest('.play-readouts output');
     });
     // The counters change continuously. If one changes the jar layout, the
     // jar's own style update still invalidates the wash.
