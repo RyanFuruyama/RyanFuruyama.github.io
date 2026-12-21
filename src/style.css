@@ -350,6 +350,8 @@ main:not([data-view='home']) { touch-action: pan-y pinch-zoom; }
   mask: var(--work-mask, linear-gradient(#000, #000)) center / var(--work-mask-fit, cover) no-repeat;
   mix-blend-mode: soft-light;
 }
+.play-grid .work-sparkle { mix-blend-mode: normal; opacity: .6; }
+:root[data-theme='dark'] .play-grid .work-sparkle { opacity: 1; }
 .project-hero { position: relative; overflow: hidden; width: 100%; height: min(58dvh, 640px); min-height: 240px; background: var(--work-fill); }
 .project-hero[data-project='supio'] { width: 96%; margin-inline: auto; height: auto; min-height: 0; aspect-ratio: 1600 / 944; border-radius: 12px; }
 .project-hero-caption { width: 96%; margin: 12px auto 0; color: var(--text-secondary); }
@@ -1583,7 +1585,37 @@ main[data-view="project"]:has(.project-view:not([hidden]) .paint-noise) .identit
 .paint-best svg { width: 16px; height: 16px; }
 .paint-best [data-best] { color: inherit; }
 .metaball-painting .play-panel { font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
-.metaball-painting .play-panel > .play-choice { --choice-step: 108px; }
+[data-session] svg { display: block; margin: auto; }
+.paint-retry-hint { font: 400 12px/1.5 var(--font-mono); }
+.paint-card:not(.is-counting) #paint-card-title {
+  margin-bottom: 8px;
+  font: 400 32px/1.15 var(--font-display);
+  letter-spacing: -.035em;
+}
+.paint-card-instructions { white-space: pre-line; }
+@media (min-width: 801px) and (pointer: fine) {
+  [data-session]:not([data-session="practice"]) { position: relative; }
+  [data-session]:not([data-session="practice"]):enabled:is(:hover, :focus-visible)::after {
+    content: attr(aria-label);
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    translate: -50% 0;
+    color: var(--text-secondary);
+    font: 400 12px/1.5 var(--font-mono);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+}
+.metaball-painting.time-attack [role="timer"] {
+  color: var(--play-ink);
+  font: 400 32px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+}
+.time-attack [data-points] { color: var(--play-ink); }
+.time-attack [data-points] span { font: 400 22px/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .metaball-painting .play-choice button:disabled { cursor: default; }
 .paint-settings button:disabled:not([aria-pressed='true']) { color: var(--text-secondary); opacity: .5; }
 .paint-progress {
@@ -1612,7 +1644,7 @@ main[data-view="project"]:has(.project-view:not([hidden]) .paint-noise) .identit
   overflow: visible;
   font: 400 min(136px, 28vw, 38dvh)/1.2 var(--font-display);
 }
-#paint-card-title:focus { outline: none; }
+.paint-card:focus, #paint-card-title:focus { outline: none; }
 @media (max-height: 620px) {
   .paint-card .paint-report li, .paint-report .paint-time { min-height: 26px; }
   .paint-card .paint-total { margin: 6px 0; font-size: 42px; }
@@ -1628,6 +1660,7 @@ main[data-view="project"]:has(.project-view:not([hidden]) .paint-noise) .identit
   letter-spacing: -.035em;
 }
 .paint-mark { position: relative; min-width: 1.9em; padding-block: .18em; }
+.time-attack .paint-mark { padding-inline: .45em; font-variant-numeric: tabular-nums; }
 .paint-mark svg {
   position: absolute;
   inset: 0;
@@ -1651,7 +1684,7 @@ main[data-view="project"]:has(.project-view:not([hidden]) .paint-noise) .identit
   text-align: left;
 }
 .paint-report li span:first-child { color: var(--play-ink); }
-.paint-report li span:last-child, .paint-time span { grid-column: 3; text-align: right; }
+.paint-report li span:last-child, .paint-time span:last-child { grid-column: 3; text-align: right; }
 .paint-card-actions { display: flex; justify-content: center; gap: 8px; margin-top: 20px; }
 .paint-card-actions button {
   min-height: 44px;
@@ -1664,10 +1697,30 @@ main[data-view="project"]:has(.project-view:not([hidden]) .paint-noise) .identit
   cursor: pointer;
 }
 .paint-card-actions [data-ready] {
+  --ready-fill: color-mix(in srgb, var(--letter-green) 31%, var(--page-background));
   min-width: 92px;
-  background: color-mix(in srgb, var(--letter-green) 31%, var(--page-background));
+  background: var(--ready-fill);
 }
-.paint-card-actions button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.paint-card-actions [data-practice] { color: var(--text-secondary); }
+@media (hover: hover) {
+  .paint-card-actions [data-practice]:hover {
+    color: var(--play-ink);
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .paint-card-actions [data-ready]:hover {
+    background: color-mix(in srgb, var(--ready-fill), white 12%);
+  }
+  .paint-card-actions [data-ready]:active {
+    background: color-mix(in srgb, var(--ready-fill), black 12%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .paint-card-actions [data-ready] { transition: scale 140ms ease-out, background-color 120ms ease-out; }
+    .paint-card-actions [data-ready]:hover:not(:active) { scale: 1.05; }
+    .paint-card-actions [data-ready]:active { transition-duration: 60ms; }
+  }
+}
 .paint-card-actions button:active { scale: .95; }
 .paint-card-actions button:focus-visible { outline: 2px solid var(--play-stroke); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
@@ -1705,8 +1758,17 @@ main[data-view="project"]:has(.project-view:not([hidden]) .paint-noise) .identit
     width: calc(34px + var(--choice-content));
     font-size: 14px;
   }
-  .metaball-painting .play-panel > .play-choice { --choice-content: 8ch; }
-  .metaball-painting .play-panel > .play-choice:has([data-session="play"][aria-pressed="true"]) { --choice-content: 4ch; }
+  .metaball-painting .play-panel > .play-choice {
+    --choice-content: 8ch;
+    --choice-step: 60px;
+    grid-template-columns: 108px repeat(2, var(--choice-step));
+    width: max-content;
+  }
+  .metaball-painting .play-panel button[data-session]:not([data-session="practice"]) { padding: 0; }
+  .metaball-painting .play-panel > .play-choice:has([data-session="practice"][aria-pressed="false"]) .play-choice-pill {
+    width: var(--choice-step);
+    transform: translateX(calc(108px + (var(--choice-index) - 1) * var(--choice-step)));
+  }
   .paint-settings > .play-choice { --choice-content: 6ch; }
   .paint-settings > .play-choice:has([data-mode="seconds"][aria-pressed="true"]) { --choice-content: 7ch; }
   .paint-level { --choice-content: 1ch; }
@@ -1721,13 +1783,18 @@ main[data-view="project"]:has(.project-view:not([hidden]) .paint-noise) .identit
     padding-block-start: calc(4px + var(--progress-space));
     translate: 0 calc(-1 * var(--progress-space));
     overflow-y: auto;
-    width: 256px;
+    /* Allow a 4px focus ring around choices that extend 17px into the gutter. */
+    --panel-inset: 22px;
+    margin-inline-start: calc(-1 * var(--panel-inset));
+    padding-inline-start: var(--panel-inset);
+    width: 254px;
+    max-width: 254px;
     max-height: max(120px, 100dvh - 180px);
   }
   .play-panel > .paint-progress {
     position: absolute;
     top: clamp(4px, 306px - 50dvh, 16px);
-    left: 18px;
+    left: var(--panel-inset);
     color: var(--play-ink);
     display: flex;
     align-items: baseline;
@@ -1790,6 +1857,8 @@ main[data-view="project"]:has(.project-view:not([hidden]) .paint-noise) .identit
   .hair-total[hidden] { display: none; }
   .hair-total output { color: var(--play-ink); }
   .metaball-painting .play-readouts { justify-self: stretch; }
+  .time-attack .play-readouts [data-grade] { display: none; }
+  .time-attack .play-readouts [role="timer"] { font-size: clamp(22px, 7vw, 30px); }
   .play-readouts .paint-progress { display: contents; color: var(--play-ink); }
   .play-readouts .paint-progress [role="timer"] { order: 1; margin-inline-start: auto; }
   .play-readouts .paint-progress > :first-child::after,
@@ -1830,7 +1899,7 @@ main[data-view="project"]:has(.project-view:not([hidden]) .paint-noise) .identit
     .metaball-painting .play-panel > .play-choice { margin-inline: -16px; }
   }
   .metaball-painting .play-panel > .play-choice .play-choice-pill {
-    width: calc((100% - var(--session-gap)) / 2);
+    width: calc((100% - 2 * var(--session-gap)) / 3);
     transform: translateX(calc(var(--choice-index) * (100% + var(--session-gap))));
   }
   .metaball-painting .play-panel > .play-choice button { min-height: 44px; }

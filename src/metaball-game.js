@@ -9,9 +9,11 @@ export function pulseStrength(percent) {
   return ['A', 'A+'].includes(gradeFor(percent)) ? Math.min(percent / 99, 1) ** 5.5 : 0;
 }
 
+export const A_THRESHOLD = 93;
+
 export function gradeFor(percent) {
   if (percent >= 98) return 'A+';
-  if (percent >= 93) return 'A';
+  if (percent >= A_THRESHOLD) return 'A';
   if (percent >= 90) return 'A−';
   if (percent >= 87) return 'B+';
   if (percent >= 83) return 'B';
@@ -24,16 +26,27 @@ export function gradeFor(percent) {
 }
 
 export const PLAY_ROUNDS = 5;
+export const ATTACK_ROUNDS = 3;
 
 export class PaintingRun {
-  constructor(started) {
+  constructor(started, timeAttack = false) {
+    this.timeAttack = timeAttack;
+    this.limit = timeAttack ? ATTACK_ROUNDS : PLAY_ROUNDS;
+    this.undos = 0;
+    this.attempts = 0;
     this.started = started;
     this.rounds = [];
   }
   get total() { return this.rounds.reduce((sum, round) => sum + round.percent, 0); }
   get percent() { return this.total / this.rounds.length; }
   get grade() { return this.rounds.length ? gradeFor(this.percent) : '—'; }
-  get complete() { return this.rounds.length === PLAY_ROUNDS; }
+  get complete() { return this.rounds.length === this.limit; }
+  get points() {
+    if (!this.timeAttack || !this.complete) return;
+    // Half the speed points remain after 30 seconds. Every extra second still costs points.
+    const speed = 10000 / (1 + this.elapsed / 30000);
+    return Math.max(0, Math.round(speed + (this.percent - A_THRESHOLD) * 100 - this.undos * 50));
+  }
   get paused() { return this.pausedAt !== undefined; }
   elapsedAt(now) { return (this.pausedAt ?? now) - this.started; }
   resume(now) {
@@ -46,7 +59,11 @@ export class PaintingRun {
   // until the next arrow is pressed or the report card is issued.
   record(round, result, now) {
     if (this.paused || round !== this.rounds.length + 1) return;
-    this.rounds.push({ percent: result.percent, grade: result.grade });
+    this.attempts++;
+    if (this.timeAttack && result.percent < A_THRESHOLD) return;
+    const elapsed = this.elapsedAt(now);
+    const duration = elapsed - (this.rounds.at(-1)?.elapsed ?? 0);
+    this.rounds.push({ percent: result.percent, grade: result.grade, duration, elapsed });
     this.pausedAt = now;
     if (this.complete) this.elapsed = this.elapsedAt(now);
   }
@@ -199,12 +216,24 @@ export function fieldOutline(balls, scale = 1, moving = false) {
 }
 
 function startingBalls(target, random) {
-  return target.balls.map(ball => {
+  const starters = target.balls.map(ball => {
     const angle = random() * Math.PI * 2;
     const r = ball.r * (.48 + random() * .2);
     const offset = (ball.r - r) * (.45 + random() * .4);
     return { x: ball.x + offset * Math.cos(angle), y: ball.y + offset * Math.sin(angle), r, starter: true };
   });
+  // Exact throws must fit within X grace even after merging with the starters.
+  // After three reductions each starter's entire field fits inside its circle.
+  for (let i = 0; i < 3; i++) {
+    if (scorePainting([...starters, ...target.balls], target).percent >= 100 - ROUND_GRACE) break;
+    starters.forEach((starter, index) => {
+      const center = target.balls[index];
+      starter.x += .2 * (center.x - starter.x);
+      starter.y += .2 * (center.y - starter.y);
+      starter.r *= .8;
+    });
+  }
+  return starters;
 }
 
 export function targetContains(x, y, target) {
@@ -212,42 +241,21 @@ export function targetContains(x, y, target) {
 }
 
 export const ROUND_GRACE = 4;
-const rays = Array.from({ length: 128 }, (_, i) => {
-  const angle = i * 2 * Math.PI / 128;
-  return [Math.cos(angle), Math.sin(angle)];
-});
-
-// Only measure the growing ball. Existing paint and the landing ripple don't count.
-function ballSpill(ball, target) {
-  if (target.balls.length === 1) return precisionScore(ball, target.balls[0]).spill;
-  const { x, y, r } = ball;
-  if (target.balls.some(b => Math.hypot(x - b.x, y - b.y) + r <= b.r)) return 0;
-
-  // Integrate circular sectors. Check intermediate radii too, since a ray can
-  // exit a concave outline and re-enter another lobe before reaching the rim.
-  const centerInside = targetContains(x, y, target);
-  let outside = 0;
-  for (const [dx, dy] of rays) {
-    const rx = dx * r, ry = dy * r;
-    let inside = centerInside;
-    let start = 0;
-    for (let step = 1; step <= 8; step++) {
-      let high = step / 8;
-      if (targetContains(x + rx * high, y + ry * high, target) === inside) continue;
-      let low = high - 1 / 8;
-      for (let i = 0; i < 11; i++) {
-        const mid = (low + high) / 2;
-        if (targetContains(x + rx * mid, y + ry * mid, target) === inside) low = mid;
-        else high = mid;
-      }
-      const edge = (low + high) / 2;
-      if (!inside) outside += edge * edge - start * start;
-      start = edge;
-      inside = !inside;
-    }
-    if (!inside) outside += 1 - start * start;
-  }
-  return 100 * outside / rays.length;
+// Board units are independent of screen size. Above a typical single target,
+// each extra unit of area buys only a fifth as much tolerance.
+function scoreAreas(target, paint, inside, newSpill, missed) {
+  const outside = Math.max(0, paint - inside);
+  const error = target - inside + outside;
+  const allowance = target - .8 * Math.max(0, target - 90000);
+  const weighted = allowance ? error * target / allowance : 0;
+  // Subtract the previous field's charge so repeated spill is never billed twice.
+  const spillCost = area => area > 0 ? 100 * area / (allowance + area) : 0;
+  return {
+    percent: inside ? clamp(100 * inside / (inside + weighted), 0, 100) : 0,
+    coverage: target ? clamp(100 * inside / target, 0, 100) : 0,
+    spill: paint ? clamp(100 * outside / paint, 0, 100) : 0,
+    graceCost: missed ? 100 : spillCost(outside) - spillCost(outside - newSpill),
+  };
 }
 
 export function precisionScore(ball, target) {
@@ -260,43 +268,76 @@ export function precisionScore(ball, target) {
     const b = Math.acos(clamp((d * d + R * R - r * r) / (2 * d * R), -1, 1));
     intersection = r * r * a + R * R * b - .5 * Math.sqrt(Math.max(0, (-d + r + R) * (d + r - R) * (d - r + R) * (d + r + R)));
   }
-  const union = Math.PI * (r * r + R * R) - intersection;
+  const paint = Math.PI * r * r;
+  const score = scoreAreas(Math.PI * R * R, paint, intersection, Math.max(0, paint - intersection));
   return {
-    percent: union ? clamp(intersection / union * 100, 0, 100) : 0,
-    coverage: clamp(intersection / (Math.PI * R * R) * 100, 0, 100),
-    spill: r ? clamp((1 - intersection / (Math.PI * r * r)) * 100, 0, 100) : 0,
+    ...score,
+    // Keep the precision challenge for a lone ball that barely clips the edge.
+    graceCost: Math.max(score.spill, score.graceCost),
     centerError: d, sizeError: r - R,
   };
 }
-export function scorePainting(balls, target, resolution = 220) {
-  // Count the whole compact-support bounding box, including paint beyond the
-  // visible board. Oversized/off-edge balls cannot hide their excess paint.
-  let left = 0, top = 0, right = BOARD_SIZE, bottom = BOARD_SIZE;
+
+// Accumulate compact-support fields one scanline at a time. Rows are reused
+// for the whole shot, including its before/after comparison for level X.
+function fillRow(row, balls, left, y, step) {
+  row.fill(0);
   for (const ball of balls) {
-    left = Math.min(left, ball.x - ball.r * 2); top = Math.min(top, ball.y - ball.r * 2);
-    right = Math.max(right, ball.x + ball.r * 2); bottom = Math.max(bottom, ball.y + ball.r * 2);
-  }
-  const step = Math.max(right - left, bottom - top) / resolution;
-  let targetArea = 0, paintArea = 0, intersection = 0;
-  for (let y = top + step / 2; y < bottom; y += step) {
-    for (let x = left + step / 2; x < right; x += step) {
-      const targetPixel = targetContains(x, y, target);
-      const painted = fieldAt(x, y, balls) >= FIELD_THRESHOLD;
-      if (targetPixel) targetArea++;
-      if (painted) paintArea++;
-      if (targetPixel && painted) intersection++;
+    const dy = y - ball.y;
+    const diameter2 = 4 * ball.r * ball.r;
+    const span2 = diameter2 - dy * dy;
+    if (span2 <= 0) continue;
+    const span = Math.sqrt(span2);
+    const start = Math.max(0, Math.ceil((ball.x - span) / step - left - .5));
+    const end = Math.min(row.length, Math.ceil((ball.x + span) / step - left - .5));
+    for (let i = start; i < end; i++) {
+      const dx = (left + i + .5) * step - ball.x;
+      const weight = (span2 - dx * dx) / diameter2;
+      row[i] += weight * weight * weight;
     }
   }
-  const union = targetArea + paintArea - intersection;
-  return {
-    percent: union ? clamp(intersection / union * 100, 0, 100) : 0,
-    coverage: targetArea ? intersection / targetArea * 100 : 0,
-    spill: paintArea ? (paintArea - intersection) / paintArea * 100 : 0,
-  };
+}
+
+export function scorePainting(balls, target, resolution = 320) {
+  if (balls.length === 1 && target.balls.length === 1) return precisionScore(balls[0], target.balls[0]);
+  // Align samples across releases, even if the newest ball extends off the board.
+  const step = BOARD_SIZE / resolution;
+  let left = 0, top = 0, right = resolution, bottom = resolution;
+  for (const ball of balls) {
+    left = Math.min(left, Math.floor((ball.x - ball.r * 2) / step));
+    top = Math.min(top, Math.floor((ball.y - ball.r * 2) / step));
+    right = Math.max(right, Math.ceil((ball.x + ball.r * 2) / step));
+    bottom = Math.max(bottom, Math.ceil((ball.y + ball.r * 2) / step));
+  }
+  const last = balls.slice(-1);
+  const previous = balls.slice(0, -1);
+  const outline = new Float64Array(right - left);
+  const before = new Float64Array(right - left);
+  const shot = new Float64Array(right - left);
+  let targetArea = 0, paintArea = 0, intersection = 0, newSpill = 0, hit = false;
+  for (let row = top; row < bottom; row++) {
+    const y = (row + .5) * step;
+    fillRow(outline, target.balls, left, y, step);
+    fillRow(before, previous, left, y, step);
+    fillRow(shot, last, left, y, step);
+    for (let i = 0; i < outline.length; i++) {
+      const inside = outline[i] >= FIELD_THRESHOLD;
+      if (inside) targetArea++;
+      if (before[i] + shot[i] < FIELD_THRESHOLD) continue;
+      paintArea++;
+      if (inside) {
+        intersection++;
+        if (shot[i] >= FIELD_THRESHOLD) hit = true;
+      } else if (before[i] < FIELD_THRESHOLD) newSpill++;
+    }
+  }
+  const unit = step * step;
+  return scoreAreas(targetArea * unit, paintArea * unit, intersection * unit, newSpill * unit, !hit && newSpill > 0);
 }
 
 export class PaintingGame {
-  constructor(random = Math.random, mobile = false) {
+  constructor(random = Math.random, mobile = false, timeAttack = false) {
+    this.timeAttack = timeAttack;
     this.random = random;
     this.setMobile(mobile);
     this.mode = 'firsts';
@@ -318,13 +359,13 @@ export class PaintingGame {
     return Math.max(0, this.balls.reduce((left, ball) => left - (ball.graceSpent ?? 0), ROUND_GRACE));
   }
   get hasSpill() {
-    return this.flights.some(shot => shot.spill > 1e-9) || this.misses > 0 || this.grace < ROUND_GRACE - 1e-9;
+    return this.pending?.score.graceCost > 1e-9 || this.misses > 0 || this.grace < ROUND_GRACE - 1e-9;
   }
   get remaining() { return this.limit - this.balls.length - this.flights.length - Math.max(0, this.misses - 1); }
   get canPaint() { return !this.result && this.remaining > this.holds.size; }
   get canUndo() {
     const slot = this.balls.length - 1;
-    return !this.pending && !this.active && slot >= 0 && (this.difficulty === 'chill' ||
+    return !this.pending && !this.active && slot >= 0 && (this.timeAttack || this.difficulty === 'chill' ||
       (this.difficulty === 'normal' && !this.undone.has(slot)));
   }
   configure({ mode = this.mode, circles = this.circles, difficulty = this.difficulty } = {}) {
@@ -358,7 +399,7 @@ export class PaintingGame {
     }
   }
   // Reserve one slot per contact. Only a release spends the shot.
-  begin(x, y, now, id = 'keyboard') {
+  begin(x, y, now, id = 'default') {
     if (!this.canPaint || this.holds.has(id) || x < 0 || y < 0 || x > BOARD_SIZE || y > BOARD_SIZE) return false;
     this.holds.set(id, { x, y, r: radiusAt(0, this.sizing), started: now });
     return true;
@@ -366,40 +407,43 @@ export class PaintingGame {
   grow(now) {
     for (const hold of this.holds.values()) hold.r = radiusAt(now - hold.started, this.sizing);
   }
-  release(now, id = 'keyboard') {
+  release(now, id = 'default') {
     const hold = this.holds.get(id);
     if (!hold) return false;
     this.holds.delete(id);
     const ball = { x: hold.x, y: hold.y, r: radiusAt(now - hold.started, this.sizing) };
     // Simultaneous shots fly together, but spend shared grace in release order.
-    if (this.difficulty === 'extra') this.flights.push({ ball, spill: ballSpill(ball, this.target) });
-    else {
+    if (this.difficulty === 'extra') {
+      // Later flights must wait for earlier rejections before measuring their field.
+      this.flights.push({ ball, score: this.pending ? null : scorePainting([...this.paint, ball], this.target) });
+      if (this.timeAttack) this.settle();
+    } else {
       this.feedback = '';
       this.accept(ball);
     }
-    return true;
+    return ball;
   }
-  accept(ball) {
+  accept(ball, score) {
     this.balls.push(ball);
-    if (!this.remaining) this.finish();
-    else this.previewScore = scorePainting(this.paint, this.target);
+    if (!this.remaining) this.finish(score);
+    else this.previewScore = score ?? scorePainting(this.paint, this.target);
   }
   // Only the renderer knows when the incoming ball has stopped moving.
   settle() {
     if (!this.pending) return;
-    const { ball, spill } = this.flights.shift();
+    const { ball, score } = this.flights.shift();
     this.feedback = '';
-    const balance = this.grace - spill;
+    const balance = this.grace - score.graceCost;
     if (balance >= -1e-9) {
-      ball.graceSpent = spill;
-      this.accept(ball);
-      return this.grace;
+      ball.graceSpent = score.graceCost;
+      this.accept(ball, score);
+    } else {
+      this.misses++;
+      this.feedback = this.misses === 1 ? 'extra ball' : 'ob';
+      if (!this.remaining) this.finish();
     }
-    this.misses++;
-    this.feedback = this.misses === 1 ? 'extra ball' : 'ob';
-    if (!this.remaining) this.finish();
-    // Show the overrun during the countdown without charging discarded paint.
-    return balance;
+    if (this.pending) this.pending.score = scorePainting([...this.paint, this.pending.ball], this.target);
+    return balance >= -1e-9 ? this.grace : balance;
   }
   cancel(id) {
     if (id === undefined) this.holds.clear();
@@ -412,11 +456,9 @@ export class PaintingGame {
     this.previewScore = this.balls.length ? scorePainting(this.paint, this.target) : null;
     return true;
   }
-  finish() {
+  finish(score) {
     if (this.active || this.pending || this.remaining) return null;
-    this.result = this.mode === 'firsts' && this.limit === 1 && this.balls.length
-      ? precisionScore(this.balls[0], this.target.balls[0])
-      : scorePainting(this.paint, this.target);
+    this.result = score ?? scorePainting(this.paint, this.target);
     this.result.grade = gradeFor(this.result.percent);
     return this.result;
   }

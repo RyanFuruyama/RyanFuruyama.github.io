@@ -1,5 +1,5 @@
 import { createParticleNoise, getParticleSettings } from './particle-noise.js?v=24';
-import { createGridTextWash } from './grid-text-wash.js?v=15';
+import { createGridTextWash } from './grid-text-wash.js?v=16';
 import { createContrastInk } from './contrast-ink.js?v=2';
 import { createMobileMetaballs } from './mobile-metaballs.js?v=18';
 import { renderOptions as ballOptions, defaultRadius, sizedRadius, contactRadius, touchDiameter, TouchSizeHistory, snapPoint, coarsePointerQuery, variableSizingAvailable, noiseOpacity, noiseRefreshRate, noiseDensity } from './ball-settings.js?v=28';
@@ -473,10 +473,10 @@ export function createPaintingLayer(board, units, tuning, about, mobileLayout) {
     hasMark(mark) {
       return marks.some(circle => circle.mark === mark);
     },
-    undo(mark) {
+    undo(mark, afterFlight = false) {
       if (motion.matches) return;
       const circle = marks.find(item => item.mark === mark);
-      if (circle) circle.retireAt = performance.now();
+      if (circle) circle.retireAt = afterFlight ? circle.start + circle.duration : performance.now();
     },
     sync(balls, finalStrength) {
       if (painting !== layer) return;
@@ -537,10 +537,13 @@ export function createPaintingLayer(board, units, tuning, about, mobileLayout) {
     get settled() {
       return motion.matches || marks.every(circle => circle.retireAt !== undefined || circle.mark.starter || circle.landed);
     },
-    shrink() {
+    shrink(duration) {
       const now = performance.now();
-      for (const circle of marks) circle.retireAt ??= now;
-      return time => 1 - shrinkProgress(now, time, settings.paintingShrink, true);
+      for (const circle of marks) {
+        circle.retireAt ??= now;
+        circle.retireDuration = duration;
+      }
+      return time => 1 - shrinkProgress(now, time, duration, true);
     },
     get showingHelp() {
       return about.open && !mobileLayout.matches;
@@ -663,7 +666,7 @@ function shrinkAt(circle) {
 }
 
 function shrinkDuration(circle) {
-  return circle.mark ? settings.paintingShrink : settings.circleShrink;
+  return circle.mark ? (circle.retireDuration ?? settings.paintingShrink) : settings.circleShrink;
 }
 
 function shrinkProgress(start, now, duration, paint = false) {

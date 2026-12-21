@@ -1,6 +1,10 @@
-import { PaintingGame, PaintingRun, PLAY_ROUNDS, difficulties, fieldOutline, targetContains, pulseStrength, BOARD_SIZE } from './metaball-game.js?v=25';
-import { createPaintingLayer } from './grid.js?v=198';
+import { PaintingGame, PaintingRun, PLAY_ROUNDS, ATTACK_ROUNDS, A_THRESHOLD, gradeFor, difficulties, fieldOutline, targetContains, pulseStrength, BOARD_SIZE } from './metaball-game.js?v=29';
+import { createPaintingLayer } from './grid.js?v=201';
 import { addSettingsLink, icon, playHeader, playAbout, playChoice, selectChoice, nextPlayColor, crayonFilter } from './play-ui.js?v=5';
+
+// Lucide ruler-dimension-line and timer · public/lucide-license.txt
+const rulerIcon = icon('<path d="M10 15v-3m4 3v-3m4 3v-3M2 8V4m20 2H2m20 2V4M6 15v-3"/><rect x="2" y="12" width="20" height="8" rx="2"/>');
+const timerIcon = icon('<path d="M10 2h4m-2 12 3-3"/><circle cx="12" cy="14" r="8"/>');
 
 const difficultyLabels = { chill: '0', normal: '1', hard: '2', extra: 'X' };
 const guideDiameter = 12;
@@ -95,23 +99,40 @@ export function createTargetColoringPreview() {
   const preview = document.createElement('span');
   preview.className = 'paint-card-preview';
   preview.setAttribute('aria-hidden', 'true');
-  // The two throws miss opposite edges of the target. Keep this still for
-  // the project list and its transition snapshots.
+  // Static fieldAt contours for the project list and transition snapshots.
+  // At y=200, (x, radius) pairs are (116, 94) and (286, 81) for the paint,
+  // (110, 96) and (294, 76) for the target, before their separate rotations.
   preview.innerHTML = `
     <svg viewBox="0 0 400 400">
       <linearGradient id="paint-preview-ink">
-        <stop offset=".32" stop-color="var(--letter-green)" />
-        <stop offset=".68" stop-color="var(--letter-blue)" />
+        <stop offset="0" stop-color="var(--letter-green)" />
+        <stop offset="1" stop-color="var(--letter-blue)" />
       </linearGradient>
-      <path fill="url(#paint-preview-ink)" opacity=".62" transform="rotate(-12 200 200)"
-        d="M 167 132 A 93 93 0 1 0 167 278
-           C 207 246 219 246 254 267 A 78 78 0 1 0 254 133
-           C 221 153 202 160 167 132 Z" />
+      <path fill="url(#paint-preview-ink)" opacity=".34" transform="rotate(-12 200 200)"
+        d="M149.8 112.3
+           A94 94 0 1 0 149.8 287.7
+           C161.1 283.4 172.4 277.4 183.8 274.5
+           C195.1 271.6 206.4 271.1 217.7 271.8
+           C229 272.6 240.4 274.6 251.7 276.6
+           C263 278.7 274.3 281 285.7 281
+           A81 81 0 1 0 285.7 119
+           C274.3 119 263 121.3 251.7 123.4
+           C240.4 125.4 229 127.4 217.7 128.2
+           C206.4 128.9 195.1 128.4 183.8 125.5
+           C172.4 122.6 161.1 116.6 149.8 112.3 Z" />
       <path stroke="var(--letter-red)" stroke-width="2" vector-effect="non-scaling-stroke"
         fill="none" transform="rotate(-36 200 200)"
-        d="M 175 119 A 101 101 0 1 0 175 281
-           C 213 253 223 248 259 266 A 74 74 0 1 0 259 134
-           C 223 152 213 147 175 119 Z" />
+        d="M164.3 120.8
+           A96 96 0 1 0 164.3 279.2
+           C169.4 275.7 174.4 271.6 179.5 268.2
+           C184.6 264.9 189.7 262.3 194.8 260.7
+           C205 257.4 215.2 257.9 225.4 259.9
+           C245.7 263.9 266.1 273.6 286.5 275.6
+           A76 76 0 1 0 286.5 124.4
+           C266.1 126.4 245.7 136.1 225.4 140.1
+           C215.2 142.1 205 142.6 194.8 139.3
+           C189.7 137.7 184.6 135.1 179.5 131.8
+           C174.4 128.4 169.4 124.3 164.3 120.8 Z" />
     </svg>`;
   return preview;
 }
@@ -133,12 +154,13 @@ export function createMetaballPainting() {
           <path filter="url(#paint-crayon)" />
           <path class="paint-guides" stroke="none" filter="url(#paint-crayon)" />
         </svg>
-        <canvas class="paint-board" tabindex="0" role="img"></canvas>
+        <div class="paint-board" tabindex="-1" role="img"></div>
         <div class="paint-message" hidden><span class="play-subtitle"></span></div>
         <div class="paint-result" hidden></div>
       </div>
-      <section hidden class="paint-card" aria-labelledby="paint-card-title">
+      <section hidden class="paint-card" tabindex="-1" aria-labelledby="paint-card-title">
         <div id="paint-card-title" tabindex="-1" aria-live="polite"></div>
+        <div class="paint-card-instructions" hidden></div>
         <div class="paint-report" hidden>
           <div class="paint-total">
             <span class="paint-mark">
@@ -149,12 +171,14 @@ export function createMetaballPainting() {
             </span>
             <span data-average></span>
           </div>
-          <div data-remark></div>
+          <div data-remark hidden></div>
           <ol></ol>
-          <div class="paint-time">time <span></span></div>
+          <div class="paint-time" data-summary><span></span><span></span></div>
+          <div class="paint-time" data-undos hidden>undos <span></span></div>
+          <div class="paint-time" data-points hidden>score <span></span></div>
         </div>
         <div class="paint-card-actions">
-          <button type="button" data-practice>back to practice</button>
+          <button type="button" data-practice></button>
           <button type="button" data-ready>ready!</button>
         </div>
       </section>
@@ -184,13 +208,15 @@ export function createMetaballPainting() {
         ${action('undo', 'undo ball', 'M20 12H4m7-7-7 7 7 7')}
         ${action('next', 'next round', 'M4 12h16m-7-7 7 7-7 7')}
       </div>
-      ${playChoice('session', 'session', ['practice', 'play'], ['practice', 'play'])}
+      ${playChoice('session', 'session', ['practice', 'play', 'attack'], ['practice', rulerIcon, timerIcon])}
       <details class="play-model">
         ${playAbout()}
         <div class="play-model-copy">
           <p>Start empty in firsts or build on smaller balls in seconds. You get one ball per circle. Gaps and overspill cost points.</p>
-          <p>In play, your grade is the average accuracy of five rounds. Time doesn’t affect your grade.</p>
-          ${difficulties.map(key => `<p>${difficultyLabels[key]} · ${key === 'extra' ? 'no coloring outside of the lines, with a little grace' : descriptions[key]}</p>`).join('')}
+          <p>In highscore, your grade is the average accuracy of five rounds. Time doesn’t affect your grade.</p>
+          <p>In time attack, earn an A (${A_THRESHOLD}%) or better on three shapes. Undo as often as you like. Retry clears the same shape and counts each ball removed as an undo. The clock keeps running.</p>
+          <p>Speed starts at 10,000 points and halves at 30 seconds. Each point of average accuracy above ${A_THRESHOLD}% adds 100. Each undo costs 50.</p>
+          ${difficulties.map(key => `<p>${difficultyLabels[key]} · ${key === 'extra' ? '4% grace per round for spill, including where balls merge' : descriptions[key]}</p>`).join('')}
         </div>
       </details>
     </aside>
@@ -201,14 +227,16 @@ export function createMetaballPainting() {
     button.setAttribute('aria-label', label);
     button.title = label;
   }
-  const canvas = $('.paint-board');
-  const ctx = canvas.getContext('2d');
+  const board = $('.paint-board');
   const about = $('.play-model');
   const aboutCopy = $('.play-model-copy');
-  const layer = createPaintingLayer(canvas, BOARD_SIZE, liquid, about, mobile);
+  const layer = createPaintingLayer(board, BOARD_SIZE, {
+    ...liquid,
+    get flight() { return liquid.flight / (game.timeAttack ? 1.2 : 1); },
+  }, about, mobile);
   about.addEventListener('toggle', () => {
-    if (!mobile.matches && active && about.open && canvas.getBoundingClientRect().top < 44) {
-      canvas.scrollIntoView({ block: 'center', behavior: reduced.matches ? 'instant' : 'smooth' });
+    if (!mobile.matches && active && about.open && board.getBoundingClientRect().top < 44) {
+      board.scrollIntoView({ block: 'center', behavior: reduced.matches ? 'instant' : 'smooth' });
     }
     layer.invalidate();
   });
@@ -221,6 +249,12 @@ export function createMetaballPainting() {
   const modeControl = $('.paint-settings > .play-choice');
   const practiceButton = $('[data-session="practice"]');
   const playButton = $('[data-session="play"]');
+  const attackButton = $('[data-session="attack"]');
+  const modes = [
+    { button: playButton, name: 'highscore', instructions: `${PLAY_ROUNDS} rounds. a final grade.\nsettings locked` },
+    { button: attackButton, name: 'time atk', instructions: `${ATTACK_ROUNDS} rounds. unlimited undos.\nonly As in this family` },
+  ];
+  let selectedMode;
   const sessionControl = playButton.closest('.play-choice');
   selectChoice(sessionControl, 0);
   const progress = document.createElement('div');
@@ -231,7 +265,7 @@ export function createMetaballPainting() {
   const subtitle = $('.play-header .play-subtitle');
   addSettingsLink($('.play-panel'));
   function placeControls() {
-    // Desktop draws the same instructions behind the balls on the canvas.
+    // Desktop draws the same instructions behind the balls on the shared canvas.
     aboutCopy.classList.toggle('paint-help', !mobile.matches);
     if (mobile.matches) {
       about.before(sessionControl);
@@ -251,9 +285,15 @@ export function createMetaballPainting() {
       $('.play-header').append(subtitle);
     }
   }
+  function placeClock() {
+    const inHeader = run?.timeAttack && !run.complete && !mobile.matches;
+    const parent = inHeader ? $('.play-header') : progress;
+    if (clock.parentNode !== parent) parent.append(clock);
+  }
   placeControls();
   mobile.addEventListener('change', () => {
     placeControls();
+    placeClock();
     updateSessionButtons();
     if (active) placeNoiseControl();
     game.setMobile(mobile.matches);
@@ -270,12 +310,19 @@ export function createMetaballPainting() {
     else noiseStack.prepend(noiseControl);
   }
   const resultArea = $('.paint-result');
+  const undoButton = $('[data-action="undo"]');
+  undoButton.setAttribute('aria-keyshortcuts', 'ArrowLeft');
+  undoButton.title = 'undo ball (←)';
   const panelNext = $('[data-action="next"]');
   const nextButton = panelNext.cloneNode(true);
   nextButton.removeAttribute('title');
   const resultContent = document.createElement('span');
   resultContent.className = 'paint-result-content';
-  resultContent.append(nextButton.querySelector('svg'));
+  const resultArrow = nextButton.querySelector('svg');
+  const retryHint = document.createElement('span');
+  retryHint.className = 'paint-retry-hint';
+  retryHint.textContent = 'try again';
+  resultContent.append(resultArrow, retryHint);
   nextButton.append(resultContent);
 
   const arrowClip = document.createElement('span');
@@ -294,11 +341,10 @@ export function createMetaballPainting() {
   const status = $('.play-status');
   let landing = false, exit, confetti;
   const captured = new Set();
-  let active = false, frame, mouseId, keyboardHold = false, keyboardAim = false;
-  let keyboardInput = false;
-  let aim = { x: 320, y: 320 }, dirty = true;
+  let active = false, frame, mouseId;
   const practiceStore = 'portfolio-painting-bests-v1';
   const playStore = 'portfolio-painting-runs-v1';
+  const attackStore = 'portfolio-painting-attack-v1';
   const maxTotal = PLAY_ROUNDS * 100;
   function loadBests(store, max) {
     try {
@@ -311,16 +357,24 @@ export function createMetaballPainting() {
   }
   const practiceBests = loadBests(practiceStore, 100);
   const playBests = loadBests(playStore, maxTotal);
+  const attackBests = loadBests(attackStore, Number.MAX_SAFE_INTEGER);
   function practiceKey() {
     // Keep existing practice records keyed by the actual number of circles.
     const mode = game.mode === 'firsts' ? 'precision' : game.mode;
     return `${mode}:${game.limit}:${game.difficulty}`;
   }
-  function playKey({ difficulty, circles, mode }) {
-    return `${PLAY_ROUNDS}:${difficulty}:${circles}:${mode}`;
+  function playKey({ difficulty, circles, mode }, rounds = PLAY_ROUNDS) {
+    return `${rounds}:${difficulty}:${circles}:${mode}`;
   }
   function saveBest() {
     if (!game.result || game.mixedDifficulty || (run && !run.complete)) return;
+    if (run?.timeAttack) {
+      const key = playKey(game, run.limit);
+      attackBests[key] = Math.min(attackBests[key] ?? Infinity, run.elapsed);
+      attackBests[key + ':points'] = Math.max(attackBests[key + ':points'] ?? 0, run.points);
+      try { localStorage.setItem(attackStore, JSON.stringify(attackBests)); } catch { /* Private browsing. */ }
+      return;
+    }
     const bests = run ? playBests : practiceBests;
     const key = run ? playKey(game) : practiceKey();
     const score = run ? run.total : game.result.percent;
@@ -335,12 +389,20 @@ export function createMetaballPainting() {
   }
   function updateBest() {
     const playing = !!run || !card.hidden;
-    const score = playing ? playBests[playKey(card.hidden ? game : selectedSettings())] : practiceBests[practiceKey()];
-    const label = playing ? 'best five-round total' : 'best score';
+    const settings = card.hidden ? game : selectedSettings();
+    const attack = selectedMode === attackButton;
+    const score = attack ? attackBests[playKey(settings, ATTACK_ROUNDS)]
+      : playing ? playBests[playKey(settings)] : practiceBests[practiceKey()];
+    const label = attack ? 'fastest time' : playing ? 'best five-round grade' : 'best score';
     $('.paint-best').title = label;
     const output = $('[data-best]');
     output.setAttribute('aria-label', label);
-    output.textContent = score === undefined ? '—' : score.toFixed(1) + (playing ? ` / ${maxTotal}` : '%');
+    if (score === undefined) output.textContent = '—';
+    else if (attack) output.textContent = formatTime(score);
+    else if (playing) {
+      const average = score / PLAY_ROUNDS;
+      output.textContent = `${gradeFor(average)} (${average.toFixed(1)}%)`;
+    } else output.textContent = score.toFixed(1) + '%';
   }
   function announce(text) { status.textContent = text; }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -433,6 +495,12 @@ export function createMetaballPainting() {
       return;
     }
     if (!resultArea.hidden) return;
+    const failed = run?.timeAttack && !run.paused;
+    resultArrow.style.display = failed ? 'none' : '';
+    retryHint.hidden = !failed;
+    nextButton.setAttribute('aria-label', failed ? 'try this shape again' : 'next round');
+    if (failed) nextButton.removeAttribute('aria-keyshortcuts');
+    else nextButton.setAttribute('aria-keyshortcuts', 'ArrowRight');
     positionScore();
     finalGrade.textContent = game.result.grade;
     scoreValue.data = `${game.result.percent.toFixed(1)}%`;
@@ -441,7 +509,6 @@ export function createMetaballPainting() {
       resultArea.animate({ opacity: [0, 1] }, { duration: 260, easing: 'ease-out' });
       if (game.result.percent > 95) confetti = celebrate();
     }
-    if (keyboardAim && document.activeElement === canvas) nextButton.focus({ preventScroll: true });
   }
   const message = $('.paint-message');
   let inspection;
@@ -469,23 +536,26 @@ export function createMetaballPainting() {
       if (!reduced.matches) message.animate({ opacity: [0, 1] }, { duration: 150 });
     }
   }
-  function readout() {
+  function readout(missedShot) {
     if (exit) return;
     updateTarget();
     // A missed ball is visible during its flight but never contributes to the score.
     const paint = game.paint;
     if (inspection?.rejected && !inspection.shrinking) paint.push(inspection.ball);
     for (const flight of game.flights) paint.push(flight.ball);
+    if (missedShot && !reduced.matches) paint.push(missedShot);
     layer.sync(paint, game.result && !inspection ? pulseStrength(game.result.percent) : undefined);
+    if (missedShot) layer.undo(missedShot, true);
     if (!game.active) layer.preview(null);
     if (!inspection?.rejected || inspection.shrinking) updateAllowance();
     updateGrace();
     if (run) $('[data-current]').textContent = game.round;
 
     updateSessionButtons();
-    $('[data-action="undo"]').disabled = !!run?.complete || !!inspection || !game.canUndo;
-    $('[data-action="retry"]').disabled = !!run || game.difficulty === 'extra';
-    panelNext.disabled = !!run && (landing || !game.result || run.complete);
+    const passed = run?.timeAttack && run.paused;
+    undoButton.disabled = passed || !!run?.complete || !!inspection || !game.canUndo;
+    $('[data-action="retry"]').disabled = run?.timeAttack ? passed || !game.result : !!run || game.difficulty === 'extra';
+    panelNext.disabled = !!run && (landing || !game.result || run.complete || !run.paused);
     // Skip only the wait. Keep the existing fade and its finished state across targets.
     if (game.result && mobile.matches && !subtitle.hidden) {
       const intro = subtitle.getAnimations().find(animation => animation.animationName === 'jar-intro');
@@ -496,25 +566,12 @@ export function createMetaballPainting() {
     if (!landing || !game.result) showResult();
     if (landing) return;
     updateBest();
-    canvas.setAttribute('aria-label', `${game.mode}, level ${difficultyLabels[game.difficulty]}, ${game.limit} ${game.limit === 1 ? 'circle' : 'circles'}. Press and hold to grow, then release to place. Use arrow keys to aim and hold Space to grow.`);
-  }
-  function paint() {
-    if (!active || !canvas.width) return;
-    const ratio = canvas.width / BOARD_SIZE;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    const dark = document.documentElement.dataset.theme === 'dark';
-    ctx.clearRect(0, 0, BOARD_SIZE, BOARD_SIZE);
-    if (keyboardAim && !game.result) {
-      ctx.strokeStyle = dark ? '#fff' : '#171c17'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(aim.x, aim.y, 7, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(aim.x - 12, aim.y); ctx.lineTo(aim.x + 12, aim.y); ctx.moveTo(aim.x, aim.y - 12); ctx.lineTo(aim.x, aim.y + 12); ctx.stroke();
-    }
-    dirty = false;
+    board.setAttribute('aria-label', `${game.mode}, level ${difficultyLabels[game.difficulty]}, ${game.limit} ${game.limit === 1 ? 'circle' : 'circles'}. Press and hold to grow, then release to place. Press the left arrow to undo or the right arrow to advance after completing a shape.`);
   }
   // Keep the shape elastic without moving the point used for scoring.
   let hover, lastMove = 0, direction = 0, stretch = 0;
   function boardPoint(event) {
-    const rect = canvas.getBoundingClientRect();
+    const rect = board.getBoundingClientRect();
     return {
       x: (event.clientX - rect.left) / rect.width * BOARD_SIZE,
       y: (event.clientY - rect.top) / rect.height * BOARD_SIZE,
@@ -534,24 +591,24 @@ export function createMetaballPainting() {
       }
     }
     hover = point;
-    if (keyboardAim && !keyboardHold) { keyboardAim = false; dirty = true; }
     schedule();
   }
   function clearMouse() {
     hover = undefined;
     stretch = 0;
-    canvas.classList.remove('has-paint-cursor');
+    board.classList.remove('has-paint-cursor');
     if (!game.active) layer.preview(null);
   }
-  canvas.addEventListener('pointerenter', followMouse);
-  canvas.addEventListener('pointermove', followMouse);
-  canvas.addEventListener('pointerleave', clearMouse);
+  board.addEventListener('pointerenter', followMouse);
+  board.addEventListener('pointermove', followMouse);
+  board.addEventListener('pointerleave', clearMouse);
   function updatePreview(time) {
-    const cursor = hover && !inspection && game.canPaint && !keyboardAim && !exit;
-    canvas.classList.toggle('has-paint-cursor', !!cursor);
+    const cursor = hover && canStartShot();
+    board.classList.toggle('has-paint-cursor', !!cursor);
     const holds = game.holds.size ? game.holds.values()
       : cursor ? [{ x: hover.x, y: hover.y, r: game.sizing.minimum }] : null;
     if (!holds) { layer.preview(null); return false; }
+    const dimCursor = !game.holds.size && document.documentElement.dataset.theme !== 'dark';
     const age = Math.max(0, time - lastMove);
     const wave = time * liquid.speed;
     const kick = stretch * Math.exp(-age / liquid.decay) * Math.cos(age * liquid.speed / 72);
@@ -563,7 +620,7 @@ export function createMetaballPainting() {
         angle: direction + .3 * Math.sin(wave / 275),
         stretch: reduced.matches ? 1 : 1 + wobble,
         bend: reduced.matches ? 0 : ripple * Math.sin(wave / 133),
-        opacity: .3 + .24 * growth,
+        opacity: dimCursor ? .27 : .3 + .24 * growth,
       };
     });
     return !reduced.matches;
@@ -609,7 +666,7 @@ export function createMetaballPainting() {
   }
   function tick(time) {
     frame = undefined;
-    if (!active || document.hidden) return;
+    if (!active || document.hidden || (run && !card.hidden)) return;
     if (exit) {
       if (reduced.matches) { finishNext(); return; }
       const scale = exit.scaleAt(time);
@@ -626,9 +683,11 @@ export function createMetaballPainting() {
       if (game.result && showingMiss) return;
       landing = false;
       if (game.result && run) {
-        run.record(game.round, game.result, performance.now());
-        updateClock();
-        if (!run.complete) advanceTimer = setTimeout(advanceRound, 1500);
+        if (!run.timeAttack) {
+          run.record(game.round, game.result, performance.now());
+          updateClock();
+        }
+        if (!run.complete) scheduleAdvance(1500);
       }
       saveBest();
       readout();
@@ -638,23 +697,18 @@ export function createMetaballPainting() {
     }
     if (game.active) game.grow(time);
     const moving = updatePreview(time);
-    if (dirty) paint();
     if (moving || game.active || landing || entrance) schedule();
   }
   function schedule() { if (active && frame === undefined && !document.hidden) frame = requestAnimationFrame(tick); }
   function resize() {
     if (!active) return;
-    const width = canvas.getBoundingClientRect().width;
-    if (!width) return;
-    const size = Math.round(width * Math.min(window.devicePixelRatio || 1, 2));
-    if (canvas.width !== size || canvas.height !== size) { canvas.width = size; canvas.height = size; dirty = true; }
     if (!showingMiss && messageTimer !== undefined) positionMessage();
     layer.invalidate(); schedule();
   }
   function releaseCapture(id) {
     for (const pointer of captured) {
       if (id !== undefined && pointer !== id) continue;
-      if (canvas.hasPointerCapture?.(pointer)) canvas.releasePointerCapture(pointer);
+      if (board.hasPointerCapture?.(pointer)) board.releasePointerCapture(pointer);
       captured.delete(pointer);
     }
     if (id === undefined || id === mouseId) {
@@ -676,12 +730,12 @@ export function createMetaballPainting() {
     if (!captured.has(event.pointerId)) return;
     game.cancel(event.pointerId);
     releaseCapture(event.pointerId);
-    readout(); dirty = true; schedule();
+    readout(); schedule();
   }
   function cancelHold() {
-    game.cancel(); keyboardHold = false; releaseCapture();
+    game.cancel(); releaseCapture();
     if (frame !== undefined) cancelAnimationFrame(frame);
-    frame = undefined; dirty = true; readout(); schedule();
+    frame = undefined; readout(); schedule();
   }
   function clearMessage() {
     clearTimeout(messageTimer);
@@ -692,8 +746,8 @@ export function createMetaballPainting() {
   }
   function positionMessage() {
     const { x, y, r } = largestLobe();
-    const board = canvas.getBoundingClientRect();
-    const scale = board.width / BOARD_SIZE;
+    const bounds = board.getBoundingClientRect();
+    const scale = bounds.width / BOARD_SIZE;
     if (!scale) return;
     const safeTop = mobile.matches ? 52 : 0;
     const occupied = game.result || game.paint.some(ball => Math.hypot(ball.x - x, ball.y - y) < ball.r + 16);
@@ -702,14 +756,14 @@ export function createMetaballPainting() {
     const halfHeight = message.offsetHeight / 2;
     const guide = game.difficulty === 'chill' ? halfHeight + guideDiameter / 2 * scale + 5 : 0;
     if (!occupied && halfHeight + guide <= r * scale * .8 &&
-        board.top + y * scale + guide - halfHeight >= safeTop) {
+        bounds.top + y * scale + guide - halfHeight >= safeTop) {
       Object.assign(message.style, { left: percent(x), top: percent(y), translate: `-50% calc(-50% + ${guide}px)` });
       return;
     }
     // Keep the grade and its next button clear on the side with more space.
     const top = Math.min(...game.target.balls.map(ball => ball.y - ball.r));
     const bottom = Math.max(...game.target.balls.map(ball => ball.y + ball.r));
-    const above = top > BOARD_SIZE - bottom && board.top + top * scale > safeTop + 40;
+    const above = top > BOARD_SIZE - bottom && bounds.top + top * scale > safeTop + 40;
     message.style.maxWidth = '90%';
     const margin = (message.offsetWidth / 2 + 6) / scale;
     Object.assign(message.style, {
@@ -741,36 +795,42 @@ export function createMetaballPainting() {
     }, hold + fade);
   }
   function afterRelease(time, id) {
-    if (!game.release(time, id)) return;
-    if (game.pending && !inspection) {
-      clearMouse();
-      inspectNext();
-    }
-    landing = true;
-    if (id === undefined) keyboardHold = false;
-    else releaseCapture(id);
-    readout(); dirty = true; schedule();
+    const shot = game.release(time, id);
+    if (!shot) return;
+    if (game.pending && !inspection) inspectNext();
+    if (run?.timeAttack) {
+      // Score on release. Neither the renderer nor the next shape charges the clock.
+      if (game.feedback && !game.result) showMessage(game.feedback, true);
+      if (game.result) {
+        clearMessage();
+        run.record(game.round, game.result, time);
+        updateClock();
+        // Wait for a passing shot to land before changing shapes. A miss can be undone immediately.
+        landing = run.paused;
+        if (!landing) announce(`${game.result.grade}, ${game.result.percent.toFixed(1)} percent. Undo or try again.`);
+      }
+    } else landing = true;
+    releaseCapture(id);
+    readout(run?.timeAttack && game.feedback ? shot : undefined);
+    schedule();
   }
-  function begin(x, y, id, touch = false) {
-    if (exit || !game.canPaint || (inspection && !touch)) return false;
+  function canStartShot() {
+    if (exit || !game.canPaint) return false;
     // The free slot becomes available when the rejection is shown, after the grace roll.
-    if (inspection?.rejected && !inspection.shrinking && game.feedback === 'extra ball' &&
-        game.remaining - game.holds.size === 1) return false;
-    if (!game.begin(x, y, performance.now(), id)) return false;
-    if (messageTimer !== undefined) clearMessage();
-    return true;
+    const refundPending = inspection?.rejected && !inspection.shrinking && game.feedback === 'extra ball';
+    return !refundPending || game.remaining - game.holds.size > 1;
   }
-  canvas.addEventListener('pointerdown', (event) => {
+  board.addEventListener('pointerdown', (event) => {
     const touch = event.pointerType === 'touch';
-    if (!active || exit || keyboardHold || (!touch && (!event.isPrimary || event.button !== 0 || game.active))) return;
+    if (!active || exit || (!touch && (!event.isPrimary || event.button !== 0 || game.active))) return;
     event.preventDefault(); event.stopPropagation();
     const { x, y } = boardPoint(event);
-    if (!begin(x, y, event.pointerId, touch)) {
-      if (game.result) announce('This round is scored. Choose next to continue.');
+    if (!canStartShot() || !game.begin(x, y, performance.now(), event.pointerId)) {
+      if (game.result && !run?.timeAttack) announce('This round is scored. Choose next to continue.');
       return;
     }
-    canvas.focus({ preventScroll: true });
-    keyboardAim = false;
+    if (messageTimer !== undefined) clearMessage();
+    board.focus({ preventScroll: true });
     captured.add(event.pointerId);
     // Capture can be lost mid-hold. Only a release or cancellation ends the gesture.
     window.addEventListener('pointerup', releasePointer, true);
@@ -779,44 +839,17 @@ export function createMetaballPainting() {
       mouseId = event.pointerId;
       window.addEventListener('mouseup', releasePointer, true);
     }
-    try { canvas.setPointerCapture(event.pointerId); } catch { /* Window listeners still own the hold. */ }
-    readout(); dirty = true; schedule();
+    try { board.setPointerCapture(event.pointerId); } catch { /* Window listeners still own the hold. */ }
+    readout(); schedule();
   });
-  canvas.addEventListener('contextmenu', (event) => event.preventDefault());
-  canvas.addEventListener('dragstart', (event) => event.preventDefault());
-  canvas.addEventListener('selectstart', (event) => event.preventDefault());
+  board.addEventListener('contextmenu', (event) => event.preventDefault());
+  board.addEventListener('dragstart', (event) => event.preventDefault());
+  board.addEventListener('selectstart', (event) => event.preventDefault());
   // Safari must see this policy before a hold begins. Pointer capture handles
   // releases outside the board; these guards suppress callout/scroll gestures.
-  for (const type of ['touchstart', 'touchmove']) canvas.addEventListener(type, (event) => {
+  for (const type of ['touchstart', 'touchmove']) board.addEventListener(type, (event) => {
     if (event.cancelable) event.preventDefault(); event.stopPropagation();
   }, { passive: false });
-  canvas.addEventListener('keydown', (event) => {
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Enter', 'Escape'].includes(event.key)) { event.preventDefault(); event.stopPropagation(); }
-    if (event.key === 'Escape') { cancelHold(); return; }
-    if (event.key.startsWith('Arrow') && !game.active) {
-      keyboardAim = true; const step = event.shiftKey ? 1 : 8;
-      aim.x = Math.max(0, Math.min(BOARD_SIZE, aim.x + (event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0)));
-      aim.y = Math.max(0, Math.min(BOARD_SIZE, aim.y + (event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0)));
-      dirty = true; schedule();
-    }
-    if ((event.key === ' ' || event.key === 'Enter') && !event.repeat && !game.active && active) {
-      keyboardAim = true; keyboardHold = begin(aim.x, aim.y); readout(); dirty = true; schedule();
-    }
-  });
-  canvas.addEventListener('keyup', (event) => {
-    if (keyboardHold && (event.key === ' ' || event.key === 'Enter')) { event.preventDefault(); afterRelease(performance.now()); }
-  });
-  // Scripted focus after a countdown can match :focus-visible on touch devices.
-  window.addEventListener('keydown', () => { keyboardInput = true; }, true);
-  window.addEventListener('pointerdown', () => { keyboardInput = false; }, true);
-  canvas.addEventListener('focus', () => {
-    if (keyboardInput) { keyboardAim = true; dirty = true; schedule(); }
-  });
-  canvas.addEventListener('blur', () => {
-    keyboardAim = false;
-    if (keyboardHold) cancelHold();
-    else { dirty = true; schedule(); }
-  });
   window.addEventListener('blur', () => { clearMouse(); if (game.active) cancelHold(); });
   document.addEventListener('visibilitychange', () => {
     if (!active) return;
@@ -833,31 +866,37 @@ export function createMetaballPainting() {
     inspection = undefined;
     landing = false;
     game.cancel();
-    keyboardHold = false;
     releaseCapture();
     if (settings) game.configure(settings);
     else if (next) game.next();
     else game.reset();
-    aim = { x: 320, y: 320 }; readout(); dirty = true; schedule();
+    readout(); schedule();
   }
 
   const card = $('.paint-card');
   const title = $('#paint-card-title');
+  const instructions = $('.paint-card-instructions');
   const report = $('.paint-report');
   const ready = $('[data-ready]');
   const cardActions = $('.paint-card-actions');
-  let countdownTimer, clockTimer, advanceTimer;
+  let countdownTimer, clockTimer, advanceTimer, advanceAt, suspendedAt;
+
+  function scheduleAdvance(delay) {
+    advanceAt = performance.now() + delay;
+    advanceTimer = setTimeout(advanceRound, delay);
+  }
 
   function updateClock() {
     clearTimeout(clockTimer);
     if (!run || run.complete) {
       progress.hidden = true;
+      placeClock();
       return;
     }
     progress.hidden = false;
-    const elapsed = run.elapsedAt(performance.now());
+    const elapsed = run.elapsedAt(suspendedAt ?? performance.now());
     clock.textContent = formatTime(elapsed);
-    if (!run.paused && !document.hidden) clockTimer = setTimeout(updateClock, 100 - elapsed % 100);
+    if (suspendedAt === undefined && !run.paused && !document.hidden) clockTimer = setTimeout(updateClock, 100 - elapsed % 100);
   }
 
   function canStartFromPanel() {
@@ -866,10 +905,12 @@ export function createMetaballPainting() {
   function updateSessionButtons() {
     const practiceLabel = run && !run.complete ? 'resign' : 'practice';
     if (practiceButton.textContent !== practiceLabel) practiceButton.textContent = practiceLabel;
-    const shortcut = canStartFromPanel();
-    playButton.disabled = !shortcut && (!!run || !!game.active || landing);
-    const label = shortcut ? ready.textContent : 'play';
-    if (playButton.textContent !== label) playButton.textContent = label;
+    modes.forEach(({ button, name }) => {
+      const shortcut = canStartFromPanel() && selectedMode === button;
+      button.disabled = !shortcut && selectedMode === button && (!!run || card.classList.contains('is-counting'));
+      const label = shortcut ? `${name} · ${ready.textContent}` : name;
+      if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+    });
   }
 
   function setPresentation(visible) {
@@ -888,30 +929,46 @@ export function createMetaballPainting() {
     return !reduced.matches;
   }
 
-  function openCard(text, actionLabel) {
+  function openCard(text, actionLabel, details = '', keyboard = false) {
     clearMouse();
-    title.hidden = !!run;
+    card.classList.remove('is-counting');
+    title.hidden = !details;
+    instructions.hidden = !details;
+    instructions.textContent = details;
     title.textContent = text;
-    report.hidden = !run;
+    report.hidden = !!details;
+    $('[data-practice]').textContent = details ? 'nevermind' : 'practice';
     ready.textContent = actionLabel;
     cardActions.hidden = false;
     about.open = false;
     confetti?.remove();
     setPresentation(true);
     updateBest();
-    ready.focus({ preventScroll: true });
+    // Keep Escape inside the game without preselecting a scorecard action.
+    (keyboard ? ready : card).focus({ preventScroll: true });
     scrollToBoard();
   }
 
   function showReport() {
     lockSettings(false);
-    $('[data-total]').textContent = run.grade;
-    $('[data-average]').textContent = `${run.percent.toFixed(1)}%`;
-    $('[data-remark]').textContent = remarks[run.grade];
-    $('.paint-time span').textContent = formatTime(run.elapsed);
-    const rows = run.rounds.map(({ grade, percent }, i) => {
+    const time = formatTime(run.elapsed);
+    const accuracy = `${run.percent.toFixed(1)}%`;
+    $('[data-remark]').hidden = run.timeAttack;
+    $('[data-remark]').textContent = run.timeAttack ? '' : remarks[run.grade];
+    $('[data-total]').textContent = run.timeAttack ? time : run.grade;
+    $('.paint-mark svg').setAttribute('preserveAspectRatio', run.timeAttack ? 'none' : 'xMidYMid meet');
+    $('[data-average]').hidden = run.timeAttack;
+    $('[data-average]').textContent = accuracy;
+    $('[data-summary] span:first-child').textContent = run.timeAttack ? 'grade' : 'time';
+    $('[data-summary] span:last-child').textContent = run.timeAttack ? `${run.grade} · ${accuracy}` : time;
+    $('[data-undos]').hidden = $('[data-points]').hidden = !run.timeAttack;
+    if (run.timeAttack) {
+      $('[data-undos] span').textContent = run.undos;
+      $('[data-points] span').textContent = run.points.toLocaleString('en-US');
+    }
+    const rows = run.rounds.map(({ grade, percent, duration }, i) => {
       const row = document.createElement('li');
-      row.innerHTML = `round 0${i + 1} <span>${grade}</span> <span>${percent.toFixed(1)}%</span>`;
+      row.innerHTML = `round 0${i + 1} <span>${grade}</span> <span>${run.timeAttack ? formatTime(duration) : percent.toFixed(1) + '%'}</span>`;
       return row;
     });
     report.querySelector('ol').replaceChildren(...rows);
@@ -922,56 +979,110 @@ export function createMetaballPainting() {
     clearMessage();
     game.cancel();
     releaseCapture();
-    keyboardAim = keyboardHold = landing = false;
+    landing = false;
     inspection = undefined;
     game = nextGame;
+    element.classList.toggle('time-attack', !!run?.timeAttack);
+    $('.paint-round-total').textContent = `of ${run?.limit ?? PLAY_ROUNDS}`;
+    placeClock();
     game.setMobile(mobile.matches);
-    aim = { x: 320, y: 320 };
     updateClock();
     grade.hidden = !run;
-    readout(); dirty = true; schedule();
+    readout(); schedule();
   }
 
   function lockSettings(locked) {
     for (const button of element.querySelectorAll('.paint-settings button')) button.disabled = locked;
   }
 
-  function backToPractice() {
+  function dismissCard(event) {
+    if (suspendedAt === undefined) return backToPractice(event);
+    clearTimeout(countdownTimer);
+    // Between rounds the clock was already stopped. Restore the remaining
+    // grade display time instead of starting the next round behind the card.
+    if (!run.paused) run.started += performance.now() - suspendedAt;
+    else if (!landing) scheduleAdvance(Math.max(0, advanceAt - suspendedAt));
+    suspendedAt = undefined;
+    selectedMode = run.timeAttack ? attackButton : playButton;
+    selectChoice(sessionControl, run.timeAttack ? 2 : 1);
+    restoreChoices(game);
+    lockSettings(true);
+    setPresentation(false);
+    updateClock();
+    updateBest();
+    readout();
+    schedule();
+    board.focus({ preventScroll: true });
+  }
+
+  function backToPractice(event) {
+    if (exit) finishNext();
+    suspendedAt = undefined;
     lockSettings(false);
     clearTimeout(countdownTimer);
     clearTimeout(advanceTimer);
+    selectedMode = undefined;
     setPresentation(false);
     selectChoice(sessionControl, 0);
     if (run) {
       run = undefined;
-      restorePracticeChoices();
+      restoreChoices(practice);
       switchGame(practice);
-    } else updateBest();
-    if (active && keyboardInput) canvas.focus({ preventScroll: true });
+    } else { updateBest(); schedule(); }
+    if (active) (event?.detail === 0 ? practiceButton : board).focus({ preventScroll: true });
   }
 
-  practiceButton.addEventListener('click', () => { if (run || !card.hidden) backToPractice(); });
-  playButton.addEventListener('click', () => {
-    if (canStartFromPanel()) return startCountdown();
-    if (!card.hidden) return;
-    selectChoice(sessionControl, 1);
-    openCard(`${PLAY_ROUNDS} rounds, a final grade, settings locked`, 'ready!');
-  });
-  $('[data-practice]').addEventListener('click', backToPractice);
+  practiceButton.addEventListener('click', event => { if (run || !card.hidden) backToPractice(event); });
+  modes.forEach(({ button, name, instructions }, index) => button.addEventListener('click', event => {
+    if (selectedMode === button && canStartFromPanel()) return startCountdown();
+    if (selectedMode === button) return;
+    if (exit) finishNext();
+    if (game.active) cancelHold();
+    clearTimeout(countdownTimer);
+    if (run && !run.complete && suspendedAt === undefined) {
+      suspendedAt = performance.now();
+      clearTimeout(advanceTimer);
+      updateClock();
+    } else if (run?.complete && landing) {
+      // Time attack can finish on release, before its last animation lands.
+      saveBest();
+    }
+    lockSettings(false);
+    selectedMode = button;
+    selectChoice(sessionControl, index + 1);
+    openCard(name, 'ready!', instructions, event.detail === 0);
+  }));
+  $('[data-practice]').addEventListener('click', dismissCard);
   element.addEventListener('keydown', event => {
-    if (card.hidden || event.key !== 'Escape') return;
+    if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && card.hidden && active && !exit &&
+        !event.altKey && !event.ctrlKey && !event.metaKey && !event.isComposing) {
+      event.preventDefault();
+      if (event.repeat) return;
+      if (event.key === 'ArrowRight') {
+        if (!resultArea.hidden && !panelNext.disabled) nextButton.click();
+      } else if (!undoButton.disabled) {
+        undoButton.click();
+        board.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (event.key !== 'Escape') return;
+    if (card.hidden) {
+      if (game.active) cancelHold();
+      return;
+    }
     event.preventDefault();
-    backToPractice();
+    dismissCard(event);
   });
   ready.addEventListener('click', startCountdown);
   function startCountdown() {
     lockSettings(true);
-    const keyboard = keyboardInput;
+    const timeAttack = selectedMode === attackButton;
     if (mobile.matches) subtitle.hidden = true;
     clearMessage();
-    report.hidden = cardActions.hidden = true;
-    updateSessionButtons();
+    instructions.hidden = report.hidden = cardActions.hidden = true;
     card.classList.add('is-counting');
+    updateSessionButtons();
     title.textContent = '';
     title.hidden = false;
     // Hiding the ready button would otherwise send Escape to site navigation.
@@ -985,35 +1096,36 @@ export function createMetaballPainting() {
         countdownTimer = setTimeout(() => count(value - 1), 1000);
         return;
       }
-      const next = new PaintingGame(Math.random, mobile.matches);
+      const next = new PaintingGame(Math.random, mobile.matches, timeAttack);
       // Report-card choices belong to the next run, leaving practice intact.
       next.configure(selectedSettings());
-      run = new PaintingRun(performance.now());
+      suspendedAt = undefined;
+      run = new PaintingRun(performance.now(), timeAttack);
       setPresentation(false);
       switchGame(next);
-      if (keyboard) canvas.focus({ preventScroll: true });
+      board.focus({ preventScroll: true });
       announce('Round one. Go!');
     }
     if (scroll && !reduced.matches) countdownTimer = setTimeout(() => count(3), 400);
     else count(3);
   }
 
-  function restorePracticeChoices() {
+  function restoreChoices(settings) {
     for (const key of settingKeys) {
-      const button = $(`[data-${key}="${practice[key]}"]`);
+      const button = $(`[data-${key}="${settings[key]}"]`);
       const group = button.closest('.play-choice');
       if (group.dataset.color && button.getAttribute('aria-pressed') === 'true') continue;
       selectChoice(group, [...group.querySelectorAll('button')].indexOf(button));
     }
   }
-  restorePracticeChoices();
+  restoreChoices(practice);
   for (const key of settingKeys) {
     const group = $(`[data-${key}]`).closest('.play-choice');
     const buttons = [...group.querySelectorAll('button')];
     buttons.forEach((button, i) => button.addEventListener('click', () => {
       if (button.getAttribute('aria-pressed') === 'true') return;
       selectChoice(group, i);
-      if (run?.complete) { updateBest(); return; }
+      if (run) { updateBest(); return; }
       if (key === 'difficulty') {
         game.configure({ difficulty: button.dataset.difficulty });
         updateGuides(game.target.balls, outlineScale);
@@ -1047,21 +1159,26 @@ export function createMetaballPainting() {
     motion.finished.catch(() => {}).finally(() => incoming.remove());
   }
 
+  function retryShape() {
+    if (run?.timeAttack) run.undos += game.balls.length;
+    fresh();
+    if (document.activeElement === document.body) board.focus({ preventScroll: true });
+  }
   $('[data-action="retry"]').addEventListener('click', event => {
     animateArrow(event.currentTarget);
-    fresh();
+    retryShape();
   });
   function finishNext() {
     const { animations, focusBoard } = exit;
     exit = undefined;
     for (const animation of animations) animation.cancel();
-    $('.play-panel').inert = resultArea.inert = false;
+    $('.play-actions').inert = $('.paint-settings').inert = resultArea.inert = false;
     fresh(null, true);
     if (run) {
       run.resume(performance.now());
       updateClock();
     }
-    if (active && focusBoard) canvas.focus({ preventScroll: true });
+    if (active && focusBoard) board.focus({ preventScroll: true });
   }
 
   function advanceRound(event) {
@@ -1074,12 +1191,11 @@ export function createMetaballPainting() {
 
     cancelHold();
     clearMouse();
-    $('.play-panel').inert = resultArea.inert = true;
+    $('.play-actions').inert = $('.paint-settings').inert = resultArea.inert = true;
     resultArea.getAnimations().forEach(animation => animation.finish());
-    ctx.clearRect(0, 0, BOARD_SIZE, BOARD_SIZE);
     confetti?.remove();
-    exit.scaleAt = layer.shrink();
     const leave = { duration: 260, easing: 'ease-in', fill: 'forwards' };
+    exit.scaleAt = layer.shrink(leave.duration);
     if (event?.currentTarget === panelNext) {
       const slide = { ...leave, easing: 'ease-in-out' };
       animations.push(panelArrow.animate({ translate: ['0', '140%'] }, slide));
@@ -1092,24 +1208,27 @@ export function createMetaballPainting() {
     schedule();
   }
   panelNext.addEventListener('click', advanceRound);
-  nextButton.addEventListener('click', advanceRound);
-  $('[data-action="undo"]').addEventListener('click', event => {
+  nextButton.addEventListener('click', event => {
+    if (run?.timeAttack && !run.paused) retryShape();
+    else advanceRound(event);
+  });
+  undoButton.addEventListener('click', event => {
     cancelHold();
     const lastBall = game.balls.at(-1);
     if (!game.undo()) return;
+    if (run?.timeAttack) run.undos++;
     if (run?.paused) {
       clearTimeout(advanceTimer);
       run.reopen(game.round, performance.now());
       updateClock();
     }
     layer.undo(lastBall);
-    landing = game.balls.length > 0;
+    landing = !run?.timeAttack && game.balls.length > 0;
     animateArrow(event.currentTarget);
-    readout(); dirty = true; schedule();
+    readout(); schedule();
     announce('Last ball removed.');
   });
-  document.addEventListener('portfolio-theme-change', () => { dirty = true; schedule(); });
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(canvas);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(board);
   window.addEventListener('resize', resize);
   return {
     element, get game() { return game; },
@@ -1118,7 +1237,7 @@ export function createMetaballPainting() {
       subtitle.hidden = mobile.matches && !!(inspection || game.result);
       layer.start();
       placeNoiseControl();
-      readout(); resize(); dirty = true; schedule();
+      readout(); resize(); schedule();
     },
     stop() {
       if (!active) return;
