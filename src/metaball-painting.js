@@ -505,7 +505,7 @@ export function createMetaballPainting() {
     return !reduced.matches && game.result.percent > 95;
   }
   function showResult() {
-    if (!game.result || run?.complete) {
+    if (!game.result || (run?.complete && !card.hidden)) {
       if (resultArea.hidden) return;
       resultArea.hidden = true;
       confetti?.remove();
@@ -515,7 +515,7 @@ export function createMetaballPainting() {
     const failed = run?.timeAttack && !run.paused;
     resultArrow.style.display = failed ? 'none' : '';
     retryHint.hidden = !failed;
-    nextButton.setAttribute('aria-label', failed ? 'try this shape again' : 'next round');
+    nextButton.setAttribute('aria-label', failed ? 'try this shape again' : panelNext.title);
     positionScore();
     finalGrade.textContent = game.result.grade;
     scoreValue.data = `${game.result.percent.toFixed(1)}%`;
@@ -570,7 +570,9 @@ export function createMetaballPainting() {
     const passed = run?.timeAttack && run.paused;
     undoButton.disabled = passed || !!run?.complete || !!inspection || !game.canUndo;
     $('[data-action="retry"]').disabled = run?.timeAttack ? passed || !game.result : !!run || game.difficulty === 'extra';
-    panelNext.disabled = !!run && (landing || !game.result || run.complete || !run.paused);
+    panelNext.disabled = !!run && (landing || !game.result || !run.paused);
+    panelNext.title = run?.complete ? 'show scorecard' : 'next round';
+    panelNext.setAttribute('aria-label', panelNext.title);
     // Skip only the wait. Keep the existing fade and its finished state across targets.
     if (game.result && mobile.matches && !subtitle.hidden) {
       const intro = subtitle.getAnimations().find(animation => animation.animationName === 'jar-intro');
@@ -708,11 +710,10 @@ export function createMetaballPainting() {
           run.record(game.round, game.result, performance.now());
           updateClock();
         }
-        if (!run.complete) scheduleAdvance(shouldCelebrate() ? 1800 : 1650);
+        scheduleAdvance(shouldCelebrate() ? 1800 : 1650);
       }
       saveBest();
       readout();
-      if (run?.complete) { showReport(); return; }
       if (game.result) announce(`${game.result.percent.toFixed(1)} percent. Grade ${game.result.grade}.`);
       else if (!game.feedback) announce(`${game.balls.length} balls placed. Match so far: ${game.previewScore.percent.toFixed(1)} percent.`);
     }
@@ -1037,7 +1038,7 @@ export function createMetaballPainting() {
   }
 
   function backToPractice(event) {
-    if (exit) finishNext();
+    if (exit) finishNext(true);
     suspendedAt = undefined;
     lockSettings(false);
     clearTimeout(countdownTimer);
@@ -1057,12 +1058,12 @@ export function createMetaballPainting() {
   modes.forEach(({ button, name, instructions }, index) => button.addEventListener('click', event => {
     if (selectedMode === button && canStartFromPanel()) return startCountdown();
     if (selectedMode === button) return;
-    if (exit) finishNext();
+    if (exit) finishNext(true);
     if (game.active) cancelHold();
     clearTimeout(countdownTimer);
+    clearTimeout(advanceTimer);
     if (run && !run.complete && suspendedAt === undefined) {
       suspendedAt = performance.now();
-      clearTimeout(advanceTimer);
       updateClock();
     } else if (run?.complete && landing) {
       // Time attack can finish on release, before its last animation lands.
@@ -1194,11 +1195,17 @@ export function createMetaballPainting() {
     animateArrow(event.currentTarget);
     retryShape();
   });
-  function finishNext() {
+  function finishNext(interrupted = false) {
     const { animations, focusBoard } = exit;
     exit = undefined;
     for (const animation of animations) animation.cancel();
     $('.play-actions').inert = $('.paint-settings').inert = resultArea.inert = false;
+    // The last score gets the same hold and exit, but no new target or clock.
+    if (run?.complete) {
+      resultArea.hidden = true;
+      if (!interrupted) showReport();
+      return;
+    }
     fresh(null, true);
     if (run) {
       run.resume(performance.now());
@@ -1277,7 +1284,7 @@ export function createMetaballPainting() {
     stop() {
       if (!active) return;
       active = false;
-      if (exit) finishNext();
+      if (exit) finishNext(true);
       if (!card.hidden || run) backToPractice();
       clearMessage();
       updateHover(null);

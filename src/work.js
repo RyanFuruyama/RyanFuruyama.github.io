@@ -1,7 +1,7 @@
 import { createMediaManager, freezeMedia } from './media.js?v=7';
 import { mediaQueries, assetFrameSize } from './media-assets.js?v=5';
 import { renderCaseStudyContent } from './case-study.js?v=22';
-import { createMetaballPainting, createTargetColoringPreview } from './metaball-painting.js?v=139';
+import { createMetaballPainting, createTargetColoringPreview } from './metaball-painting.js?v=140';
 import { createBitCard } from './bit-card.js?v=51';
 import { attachBitSparkle } from './bit-sparkle.js?v=3';
 import { playProjectSparkle } from './project-sparkle.js?v=11';
