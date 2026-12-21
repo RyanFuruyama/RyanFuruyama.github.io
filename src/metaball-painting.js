@@ -501,6 +501,9 @@ export function createMetaballPainting() {
     const { x, y, r } = largestLobe();
     Object.assign(resultArea.style, { left: percent(x), top: percent(y), width: percent(2 * r) });
   }
+  function shouldCelebrate() {
+    return !reduced.matches && game.result.percent > 95;
+  }
   function showResult() {
     if (!game.result || run?.complete) {
       if (resultArea.hidden) return;
@@ -519,7 +522,7 @@ export function createMetaballPainting() {
     resultArea.hidden = false;
     if (!reduced.matches) {
       resultArea.animate({ opacity: [0, 1] }, { duration: 260, easing: 'ease-out' });
-      if (game.result.percent > 95) confetti = celebrate();
+      if (shouldCelebrate()) confetti = celebrate();
     }
   }
   const message = $('.paint-message');
@@ -681,6 +684,10 @@ export function createMetaballPainting() {
     if (!active || document.hidden || (run && !card.hidden)) return;
     if (exit) {
       if (reduced.matches) { finishNext(); return; }
+      if (!exit.motion) {
+        if (exit.scoreSlide.playState === 'running') { schedule(); return; }
+        startShapeExit();
+      }
       sizeShape(exit.motion.scaleAt(time));
       if (shapeScale <= 0) { finishNext(); return; }
       schedule();
@@ -701,7 +708,7 @@ export function createMetaballPainting() {
           run.record(game.round, game.result, performance.now());
           updateClock();
         }
-        if (!run.complete) scheduleAdvance(1500);
+        if (!run.complete) scheduleAdvance(shouldCelebrate() ? 1800 : 1650);
       }
       saveBest();
       readout();
@@ -1200,6 +1207,11 @@ export function createMetaballPainting() {
     if (active && focusBoard) board.focus({ preventScroll: true });
   }
 
+  function startShapeExit() {
+    exit.motion = shapeMotion(true);
+    layer.shrink(exit.motion);
+  }
+
   function advanceRound(event) {
     if (exit || panelNext.disabled) return;
     clearTimeout(advanceTimer);
@@ -1213,18 +1225,20 @@ export function createMetaballPainting() {
     $('.play-actions').inert = $('.paint-settings').inert = resultArea.inert = true;
     resultArea.getAnimations().forEach(animation => animation.finish());
     confetti?.remove();
-    const leave = { duration: shapeDuration, easing: 'ease-in', fill: 'forwards' };
     entrance = undefined;
-    exit.motion = shapeMotion(true);
-    layer.shrink(exit.motion);
     if (event?.currentTarget === panelNext) {
-      const slide = { ...leave, easing: 'ease-in-out' };
+      const slide = { duration: shapeDuration, easing: 'ease-in-out', fill: 'forwards' };
       animations.push(panelArrow.animate({ translate: ['0', '140%'] }, slide));
       animations.push(incomingArrow.animate({ translate: ['-140%', '0'] }, slide));
     }
-    if (!resultArea.hidden) {
-      const travel = 'calc(100% + 20px)';
-      animations.push(resultContent.animate({ translate: ['0', travel], scale: [1, 0] }, leave));
+    if (resultArea.hidden) startShapeExit();
+    else {
+      // Let the score clear the button's clipped edge before moving either layer.
+      exit.scoreSlide = resultContent.animate(
+        { translate: ['0', 'calc(100% + 20px)'] },
+        { duration: 150, easing: 'linear', fill: 'forwards' },
+      );
+      animations.push(exit.scoreSlide);
     }
     schedule();
   }
