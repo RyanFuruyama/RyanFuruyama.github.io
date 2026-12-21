@@ -1,5 +1,5 @@
 import { PaintingGame, PaintingRun, PLAY_ROUNDS, ATTACK_ROUNDS, gradeFor, difficulties, fieldOutline, targetContains, pulseStrength, BOARD_SIZE } from './metaball-game.js?v=29';
-import { createPaintingLayer } from './grid.js?v=201';
+import { createPaintingLayer } from './grid.js?v=203';
 import { addSettingsLink, icon, playHeader, playAbout, playChoice, selectChoice, nextPlayColor, crayonFilter } from './play-ui.js?v=5';
 
 // Lucide ruler-dimension-line and timer · public/lucide-license.txt
@@ -151,8 +151,10 @@ export function createMetaballPainting() {
       <div class="paint-target">
         <svg viewBox="0 0 ${BOARD_SIZE} ${BOARD_SIZE}" aria-hidden="true">
           <defs>${crayonFilter('paint-crayon')}</defs>
-          <path filter="url(#paint-crayon)" />
-          <path class="paint-guides" stroke="none" filter="url(#paint-crayon)" />
+          <g class="paint-shape">
+            <path filter="url(#paint-crayon)" />
+            <path class="paint-guides" stroke="none" filter="url(#paint-crayon)" />
+          </g>
         </svg>
         <div class="paint-board" tabindex="-1" role="img"></div>
         <div class="paint-message" hidden><span class="play-subtitle"></span></div>
@@ -407,7 +409,8 @@ export function createMetaballPainting() {
   function announce(text) { status.textContent = text; }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const targetArea = $('.paint-target');
-  const outline = $('.paint-target svg path');
+  const shape = $('.paint-shape');
+  const outline = shape.querySelector('path');
   const guides = $('.paint-guides');
   let pointerPoint;
   function updateHover(point) {
@@ -419,43 +422,54 @@ export function createMetaballPainting() {
   });
   targetArea.addEventListener('pointerleave', () => updateHover(null));
   let outlineTarget, outlineColor, entrance;
-  let outlineScale = 1;
+  const shapeDuration = 200;
+  let shapeCenter, shapeScale = 1;
 
-  function updateGuides(balls, scale) {
+  function updateGuides(balls) {
     if (game.difficulty === 'chill') {
       const dots = balls.map(({ x, y }) => ({ x, y, r: guideDiameter / 2 }));
-      guides.setAttribute('d', fieldOutline(dots, scale));
+      guides.setAttribute('d', fieldOutline(dots));
     } else guides.removeAttribute('d');
   }
-  function sizeOutline(path, balls, scale) {
-    updateGuides(balls, scale);
-    if (balls.length === 1) {
-      const { x, y } = balls[0];
-      path.setAttribute('transform', `translate(${x} ${y}) scale(${scale}) translate(${-x} ${-y})`);
-    } else {
-      // Scale each lobe in place so the connecting necks separate with the paint.
-      path.setAttribute('d', fieldOutline(balls, scale, mobile.matches && scale < 1));
-    }
+
+  // The SVG and canvas sample the same clock, even if next interrupts entry.
+  function shapeMotion(leaving) {
+    const start = performance.now();
+    const from = shapeScale;
+    // Suppress hover fades while a target changes under the pointer.
+    outline.ownerSVGElement.style.transition = 'none';
+    return {
+      center: shapeCenter, start, duration: shapeDuration,
+      scaleAt(time) {
+        const t = Math.min(1, Math.max(0, (time - start) / shapeDuration));
+        return leaving ? from * (1 - t * t) : 1 - (1 - t) ** 2;
+      },
+    };
   }
 
-  function growOutline(time) {
-    if (!entrance) return;
-    const t = reduced.matches ? 1 : Math.min(1, Math.max(0, (time - entrance) / 260));
-    outlineScale = 1 - (1 - t) ** 3;
-    sizeOutline(outline, outlineTarget.balls, outlineScale);
-    if (t === 1) entrance = undefined;
+  function sizeShape(scale) {
+    shapeScale = scale;
+    const { x, y } = shapeCenter;
+    if (scale === 1) {
+      shape.removeAttribute('transform');
+      if (!exit) outline.ownerSVGElement.style.removeProperty('transition');
+    } else {
+      shape.setAttribute('transform', `translate(${x} ${y}) scale(${scale}) translate(${-x} ${-y})`);
+    }
   }
 
   function updateTarget() {
     if (outlineTarget === game.target) return;
     outlineTarget = game.target;
+    const { balls } = outlineTarget;
+    // Clusters are centered by precisionTarget. Single targets can be off-center.
+    shapeCenter = balls.length === 1 ? balls[0] : { x: BOARD_SIZE / 2, y: BOARD_SIZE / 2 };
     outlineColor = nextPlayColor(outlineColor);
     outline.style.stroke = guides.style.fill = `var(--letter-${outlineColor})`;
-    outline.removeAttribute('transform');
-    entrance = reduced.matches ? undefined : performance.now();
-    if (game.target.balls.length === 1) outline.setAttribute('d', fieldOutline(game.target.balls));
-    outlineScale = entrance ? 0 : 1;
-    sizeOutline(outline, game.target.balls, outlineScale);
+    outline.setAttribute('d', fieldOutline(balls));
+    updateGuides(balls);
+    entrance = reduced.matches ? undefined : shapeMotion(false);
+    sizeShape(entrance ? 0 : 1);
     updateHover(pointerPoint);
   }
 
@@ -542,7 +556,7 @@ export function createMetaballPainting() {
     if (inspection?.rejected && !inspection.shrinking) paint.push(inspection.ball);
     for (const flight of game.flights) paint.push(flight.ball);
     if (missedShot && !reduced.matches) paint.push(missedShot);
-    layer.sync(paint, game.result && !inspection ? pulseStrength(game.result.percent) : undefined);
+    layer.sync(paint, game.result && !inspection ? pulseStrength(game.result.percent) : undefined, entrance);
     if (missedShot) layer.undo(missedShot, true);
     if (!game.active) layer.preview(null);
     if (!inspection?.rejected || inspection.shrinking) updateAllowance();
@@ -667,13 +681,15 @@ export function createMetaballPainting() {
     if (!active || document.hidden || (run && !card.hidden)) return;
     if (exit) {
       if (reduced.matches) { finishNext(); return; }
-      const scale = exit.scaleAt(time);
-      if (scale <= 0) { finishNext(); return; }
-      sizeOutline(outline, outlineTarget.balls, outlineScale * scale);
+      sizeShape(exit.motion.scaleAt(time));
+      if (shapeScale <= 0) { finishNext(); return; }
       schedule();
       return;
     }
-    growOutline(time);
+    if (entrance) {
+      sizeShape(reduced.matches ? 1 : entrance.scaleAt(time));
+      if (shapeScale === 1) entrance = undefined;
+    }
     if (inspection) checkLanding(time);
     // The last miss owns the center until its fade completes. The message
     // timer resumes this step without polling for the duration of the hint.
@@ -1131,7 +1147,7 @@ export function createMetaballPainting() {
       if (run) { updateBest(); return; }
       if (key === 'difficulty') {
         game.configure({ difficulty: button.dataset.difficulty });
-        updateGuides(game.target.balls, outlineScale);
+        updateGuides(game.target.balls);
         readout();
         if (card.hidden && !inspection && !showingMiss) showMessage(descriptions[game.difficulty]);
       } else fresh({ [key]: button.dataset[key] });
@@ -1197,8 +1213,10 @@ export function createMetaballPainting() {
     $('.play-actions').inert = $('.paint-settings').inert = resultArea.inert = true;
     resultArea.getAnimations().forEach(animation => animation.finish());
     confetti?.remove();
-    const leave = { duration: 260, easing: 'ease-in', fill: 'forwards' };
-    exit.scaleAt = layer.shrink(leave.duration);
+    const leave = { duration: shapeDuration, easing: 'ease-in', fill: 'forwards' };
+    entrance = undefined;
+    exit.motion = shapeMotion(true);
+    layer.shrink(exit.motion);
     if (event?.currentTarget === panelNext) {
       const slide = { ...leave, easing: 'ease-in-out' };
       animations.push(panelArrow.animate({ translate: ['0', '140%'] }, slide));

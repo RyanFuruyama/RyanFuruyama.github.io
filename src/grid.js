@@ -478,7 +478,7 @@ export function createPaintingLayer(board, units, tuning, about, mobileLayout) {
       const circle = marks.find(item => item.mark === mark);
       if (circle) circle.retireAt = afterFlight ? circle.start + circle.duration : performance.now();
     },
-    sync(balls, finalStrength) {
+    sync(balls, finalStrength, entrance) {
       if (painting !== layer) return;
       // Undone balls finish shrinking independently of any replacement throws.
       let shared = 0;
@@ -502,6 +502,7 @@ export function createPaintingLayer(board, units, tuning, about, mobileLayout) {
         for (const mark of balls.slice(shared)) {
           const { x, y } = position(mark, box);
           addCircle(x, y, mark.r * box.scale, mark);
+          if (mark.starter && entrance) marks.at(-1).shapeMotion = entrance;
           if (mark === balls.at(-1)) marks.at(-1).pulseStrength = finalStrength;
           if (!mark.starter) spinAccent(x, y);
         }
@@ -537,13 +538,14 @@ export function createPaintingLayer(board, units, tuning, about, mobileLayout) {
     get settled() {
       return motion.matches || marks.every(circle => circle.retireAt !== undefined || circle.mark.starter || circle.landed);
     },
-    shrink(duration) {
-      const now = performance.now();
+    shrink(transition) {
       for (const circle of marks) {
-        circle.retireAt ??= now;
-        circle.retireDuration = duration;
+        if (circle.retireAt !== undefined) continue;
+        circle.retireAt = transition.start;
+        circle.shapeMotion = transition;
+        circle.retireDuration = transition.duration;
       }
-      return time => 1 - shrinkProgress(now, time, duration, true);
+      needsProjection = true;
     },
     get showingHelp() {
       return about.open && !mobileLayout.matches;
@@ -603,6 +605,7 @@ export function createPaintingLayer(board, units, tuning, about, mobileLayout) {
         circle.x = point.x;
         circle.y = point.y;
         circle.radius = circle.mark.r * box.scale;
+        if (circle.shapeMotion) circle.pivot = position(circle.shapeMotion.center, box);
       }
     },
     preview(holds, shapeFor) {
@@ -672,7 +675,7 @@ function shrinkDuration(circle) {
 function shrinkProgress(start, now, duration, paint = false) {
   const progress = Math.max(0, Math.min(1,
     (now - start) / duration));
-  // Spread the paint and outline collapse over the full transition.
+  // Individual undo and miss animations keep their smooth start and finish.
   if (paint) return progress * progress * (3 - 2 * progress);
   return progress < 0.5
     ? 16 * progress ** 5
@@ -785,7 +788,18 @@ function drawCircles(now) {
   if (!separateLayer || density === 0) noiseLayerState = undefined;
   if (noiseMask && density === 0) return;
   const grainAmount = particles || noiseMask || density === 0 ? 0 : opacity;
-  for (const circle of circles) circle.renderRadius = shrinkingRadius(circle, now);
+  for (const circle of circles) {
+    if (!circle.shapeMotion) {
+      circle.renderRadius = shrinkingRadius(circle, now);
+      continue;
+    }
+    // Scale distances and radii together without moving the scored marks.
+    const scale = motion.matches ? 1 : circle.shapeMotion.scaleAt(now);
+    circle.renderRadius = circle.radius * scale;
+    circle.renderX = circle.pivot.x + (circle.renderX - circle.pivot.x) * scale;
+    circle.renderY = circle.pivot.y + (circle.renderY - circle.pivot.y) * scale;
+    if (scale === 1 && circle.retireAt === undefined) circle.shapeMotion = undefined;
+  }
   let particleBounds;
   let finishLayer;
   if (separateLayer) {
