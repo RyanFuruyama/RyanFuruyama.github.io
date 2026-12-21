@@ -961,9 +961,14 @@ body:not(.typography-playground) .play-length {
 }
 .play-action:active { scale: .9; background: color-mix(in srgb, var(--play-ink) 16%, transparent); }
 .play-action:disabled { opacity: .35; cursor: default; }
-.play-choice button:focus-visible, .play-action:focus-visible, .hair-scene canvas:focus-visible {
+.play-choice button:focus-visible, .play-action:focus-visible, .hair-scene canvas:focus-visible,
+.metaball-painting .play-choice:has(button[aria-pressed="true"]:focus-visible) .play-choice-pill {
   outline: 2px solid var(--play-stroke);
   outline-offset: 2px;
+}
+/* The selected pill can be narrower than its button. Let the ring travel with it. */
+.metaball-painting .play-choice:has(.play-choice-pill) button[aria-pressed="true"]:focus-visible {
+  outline: none;
 }
 .hair-scissor-blade { transform-origin: 50% 50%; }
 .hair-clear svg { rotate: 0deg; transition: rotate 140ms ease-in-out; }

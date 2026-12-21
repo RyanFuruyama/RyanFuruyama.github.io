@@ -1,4 +1,4 @@
-import { PaintingGame, PaintingRun, PLAY_ROUNDS, ATTACK_ROUNDS, A_THRESHOLD, gradeFor, difficulties, fieldOutline, targetContains, pulseStrength, BOARD_SIZE } from './metaball-game.js?v=29';
+import { PaintingGame, PaintingRun, PLAY_ROUNDS, ATTACK_ROUNDS, gradeFor, difficulties, fieldOutline, targetContains, pulseStrength, BOARD_SIZE } from './metaball-game.js?v=29';
 import { createPaintingLayer } from './grid.js?v=201';
 import { addSettingsLink, icon, playHeader, playAbout, playChoice, selectChoice, nextPlayColor, crayonFilter } from './play-ui.js?v=5';
 
@@ -179,7 +179,7 @@ export function createMetaballPainting() {
         </div>
         <div class="paint-card-actions">
           <button type="button" data-practice></button>
-          <button type="button" data-ready>ready!</button>
+          <button type="button" data-ready aria-keyshortcuts="ArrowRight">ready!</button>
         </div>
       </section>
     </div>
@@ -212,11 +212,10 @@ export function createMetaballPainting() {
       <details class="play-model">
         ${playAbout()}
         <div class="play-model-copy">
-          <p>Start empty in firsts or build on smaller balls in seconds. You get one ball per circle. Gaps and overspill cost points.</p>
-          <p>In highscore, your grade is the average accuracy of five rounds. Time doesn’t affect your grade.</p>
-          <p>In time attack, earn an A (${A_THRESHOLD}%) or better on three shapes. Undo as often as you like. Retry clears the same shape and counts each ball removed as an undo. The clock keeps running.</p>
-          <p>Speed starts at 10,000 points and halves at 30 seconds. Each point of average accuracy above ${A_THRESHOLD}% adds 100. Each undo costs 50.</p>
-          ${difficulties.map(key => `<p>${difficultyLabels[key]} · ${key === 'extra' ? '4% grace per round for spill, including where balls merge' : descriptions[key]}</p>`).join('')}
+          <p>Test how accurately you can color inside the lines.</p>
+          <p>Start empty in firsts or build on smaller balls in seconds.</p>
+          <p>In highscore, complete five rounds for one total grade.</p>
+          <p>In time attack, earn an A or better to progress. Complete ${ATTACK_ROUNDS} shapes. Unlimited undo.</p>
         </div>
       </details>
     </aside>
@@ -315,6 +314,7 @@ export function createMetaballPainting() {
   undoButton.title = 'undo ball (←)';
   const panelNext = $('[data-action="next"]');
   const nextButton = panelNext.cloneNode(true);
+  panelNext.setAttribute('aria-keyshortcuts', 'ArrowRight');
   nextButton.removeAttribute('title');
   const resultContent = document.createElement('span');
   resultContent.className = 'paint-result-content';
@@ -499,8 +499,6 @@ export function createMetaballPainting() {
     resultArrow.style.display = failed ? 'none' : '';
     retryHint.hidden = !failed;
     nextButton.setAttribute('aria-label', failed ? 'try this shape again' : 'next round');
-    if (failed) nextButton.removeAttribute('aria-keyshortcuts');
-    else nextButton.setAttribute('aria-keyshortcuts', 'ArrowRight');
     positionScore();
     finalGrade.textContent = game.result.grade;
     scoreValue.data = `${game.result.percent.toFixed(1)}%`;
@@ -566,7 +564,7 @@ export function createMetaballPainting() {
     if (!landing || !game.result) showResult();
     if (landing) return;
     updateBest();
-    board.setAttribute('aria-label', `${game.mode}, level ${difficultyLabels[game.difficulty]}, ${game.limit} ${game.limit === 1 ? 'circle' : 'circles'}. Press and hold to grow, then release to place. Press the left arrow to undo or the right arrow to advance after completing a shape.`);
+    board.setAttribute('aria-label', `${game.mode}, level ${difficultyLabels[game.difficulty]}, ${game.limit} ${game.limit === 1 ? 'circle' : 'circles'}. Press and hold to grow, then release to place. Press the left arrow to undo or the right arrow to ${run ? 'advance after completing a shape' : 'skip to the next shape'}.`);
   }
   // Keep the shape elastic without moving the point used for scoring.
   let hover, lastMove = 0, direction = 0, stretch = 0;
@@ -1054,12 +1052,17 @@ export function createMetaballPainting() {
   }));
   $('[data-practice]').addEventListener('click', dismissCard);
   element.addEventListener('keydown', event => {
-    if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && card.hidden && active && !exit &&
+    if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && active && !exit &&
         !event.altKey && !event.ctrlKey && !event.metaKey && !event.isComposing) {
       event.preventDefault();
       if (event.repeat) return;
-      if (event.key === 'ArrowRight') {
-        if (!resultArea.hidden && !panelNext.disabled) nextButton.click();
+      if (!card.hidden) {
+        if (cardActions.hidden) return;
+        if (event.key === 'ArrowRight') ready.click();
+        else backToPractice(event);
+      } else if (event.key === 'ArrowRight') {
+        // The panel allows practice skips and locks unfinished competitive rounds.
+        panelNext.click();
       } else if (!undoButton.disabled) {
         undoButton.click();
         board.focus({ preventScroll: true });
